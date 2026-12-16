@@ -55,7 +55,17 @@ public class EbookMetadataService {
      * malicioso no agote la memoria.
      */
     private static final int MAX_XHTML_BYTES = 5 * 1024 * 1024;
-    private static final int MAX_PORTADA_BYTES = 30 * 1024 * 1024;
+    /**
+     * Límites frente a "zip bombs": número de entradas del EPUB y tamaño
+     * descomprimido máximo de los XML de metadatos (container.xml, .opf).
+     */
+    private static final int MAX_ENTRADAS_ZIP = 10_000;
+    private static final int MAX_XML_BYTES = 2 * 1024 * 1024;
+    /**
+     * Lado mayor máximo (px) al renderizar la primera página de un PDF.
+     */
+    private static final int MAX_LADO_RENDER_PDF = 1200;
+    private static final int MAX_PORTADA_BYTES = 15 * 1024 * 1024;
 
     private static final Logger LOGGER = Logger.getLogger(EbookMetadataService.class.getName());
 
@@ -186,6 +196,7 @@ public class EbookMetadataService {
         Libro libro = new Libro();
 
         try (ZipFile zip = new ZipFile(archivo)) {
+            comprobarTamanoZip(zip);
             // 1. Localizar el archivo OPF (content.opf) desde container.xml
             String opfPath = encontrarOpfPath(zip);
             if (opfPath == null) {
@@ -210,7 +221,7 @@ public class EbookMetadataService {
                     opfDir = opfPath.substring(0, lastSlash + 1);
                 }
 
-                Document doc = parsearXml(zip.getInputStream(opfEntry));
+                Document doc = parsearXmlEntrada(zip, opfEntry);
                 if (doc != null) {
                     extraerMetadatosDublinCore(doc, libro);
                     extraerPortadaEpub(zip, doc, opfDir, libro, rutaUsuario);
@@ -240,7 +251,7 @@ public class EbookMetadataService {
         }
 
         try {
-            Document doc = parsearXml(zip.getInputStream(container));
+            Document doc = parsearXmlEntrada(zip, container);
             if (doc == null) {
                 return null;
             }
@@ -538,7 +549,7 @@ public class EbookMetadataService {
         Libro libro = new Libro();
         libro.setTitulo(nombreSinExtension(archivo.getName()));
 
-        try (PDDocument pdf = Loader.loadPDF(archivo)) {
+        try (PDDocument pdf = Loader.loadPDF(archivo, org.apache.pdfbox.io.IOUtils.createTempFileOnlyStreamCache())) {
             // Intentar extraer título y autor del metadato PDF
             if (pdf.getDocumentInformation() != null) {
                 String titulo = pdf.getDocumentInformation().getTitle();
@@ -558,8 +569,7 @@ public class EbookMetadataService {
 
             // Renderizar primera página como portada (72 DPI = ultrarrápido ~20-30 ms y ~600 px de ancho)
             if (paginasTotales > 0 && rutaUsuario != null) {
-                PDFRenderer renderer = new PDFRenderer(pdf);
-                BufferedImage firstPage = renderer.renderImageWithDPI(0, 72);
+                BufferedImage firstPage = renderizarPrimeraPagina(pdf);
 
                 File coversDir = new File(rutaUsuario, "covers");
                 if (!coversDir.exists()) {
@@ -605,6 +615,7 @@ public class EbookMetadataService {
 
         if (nombre.endsWith(".epub")) {
             try (ZipFile zip = new ZipFile(archivoEbook)) {
+                comprobarTamanoZip(zip);
                 String opfPath = encontrarOpfPath(zip);
                 if (opfPath == null) {
                     opfPath = "content.opf";
@@ -624,7 +635,7 @@ public class EbookMetadataService {
                     if (lastSlash >= 0) {
                         opfDir = opfPath.substring(0, lastSlash + 1);
                     }
-                    Document doc = parsearXml(zip.getInputStream(opfEntry));
+                    Document doc = parsearXmlEntrada(zip, opfEntry);
                     if (doc != null) {
                         coverEntry = buscarCoverEntryEnOpf(zip, doc, opfDir);
                     }
@@ -655,10 +666,9 @@ public class EbookMetadataService {
                 LOGGER.log(Level.FINE, "Error extrayendo portada de EPUB", e);
             }
         } else if (nombre.endsWith(".pdf")) {
-            try (PDDocument pdf = Loader.loadPDF(archivoEbook)) {
+            try (PDDocument pdf = Loader.loadPDF(archivoEbook, org.apache.pdfbox.io.IOUtils.createTempFileOnlyStreamCache())) {
                 if (pdf.getNumberOfPages() > 0) {
-                    PDFRenderer renderer = new PDFRenderer(pdf);
-                    BufferedImage firstPage = renderer.renderImageWithDPI(0, 72);
+                    BufferedImage firstPage = renderizarPrimeraPagina(pdf);
                     boolean ok = ImageLoader.redimensionarYComprimirPortada(firstPage, archivoDestino);
                     if (ok && archivoDestino.exists() && archivoDestino.length() > 200) {
                         return archivoDestino.getAbsolutePath();
@@ -782,23 +792,58 @@ public class EbookMetadataService {
     private static void guardarPortadaDesdeStream(InputStream is, Libro libro,
             String rutaUsuario) {
         try {
-            File coversDir = new File(rutaUsuario, "covers");
-            if (!coversDir.exists()) {
-                coversDir.mkdirs();
+            // Se lee una sola vez y con tope: antes el flujo ya se había
+            // consumido al decodificar y el reintento leía cero bytes.
+            byte[] bytes = is.readNBytes(MAX_PORTADA_BYTES + 1);
+            if (bytes.length > MAX_PORTADA_BYTES) {
+                LOGGER.log(Level.WARNING, "Portada de e-book demasiado grande; se ignora.");
+                return;
             }
-            File archivoDestino = new File(coversDir, com.bibliohouse.utils.RutasSeguras.idSeguro(libro.getId()) + ".jpg");
-            boolean ok = ImageLoader.redimensionarYComprimirPortada(is, archivoDestino);
-            if (ok && archivoDestino.exists() && archivoDestino.length() > 200) {
-                libro.setPortadaURL(archivoDestino.getAbsolutePath());
-            } else {
-                byte[] bytes = is.readNBytes(MAX_PORTADA_BYTES);
-                if (bytes.length > 200) {
-                    guardarPortadaDesdeBytes(bytes, libro, rutaUsuario);
-                }
+            if (bytes.length > 200) {
+                guardarPortadaDesdeBytes(bytes, libro, rutaUsuario);
             }
         } catch (IOException e) {
             LOGGER.log(Level.FINE, "Error guardando portada desde stream", e);
         }
+    }
+
+    /**
+     * Rechaza los ZIP con un número desproporcionado de entradas.
+     */
+    private static void comprobarTamanoZip(ZipFile zip) throws IOException {
+        if (zip.size() > MAX_ENTRADAS_ZIP) {
+            throw new IOException("EPUB con demasiadas entradas: " + zip.size());
+        }
+    }
+
+    /**
+     * Parsea una entrada XML de un ZIP leyendo como máximo
+     * {@link #MAX_XML_BYTES} descomprimidos.
+     */
+    private static Document parsearXmlEntrada(ZipFile zip, ZipEntry entrada) throws IOException {
+        try (InputStream is = zip.getInputStream(entrada)) {
+            byte[] bytes = is.readNBytes(MAX_XML_BYTES + 1);
+            if (bytes.length > MAX_XML_BYTES) {
+                LOGGER.log(Level.WARNING, "XML de EPUB demasiado grande: {0}", entrada.getName());
+                return null;
+            }
+            return parsearXml(new ByteArrayInputStream(bytes));
+        }
+    }
+
+    /**
+     * Renderiza la primera página de un PDF con una resolución que nunca
+     * supera {@link #MAX_LADO_RENDER_PDF} px de lado: un MediaBox gigante no
+     * puede agotar la memoria.
+     */
+    private static BufferedImage renderizarPrimeraPagina(PDDocument pdf) throws IOException {
+        org.apache.pdfbox.pdmodel.common.PDRectangle caja = pdf.getPage(0).getCropBox();
+        float ladoMayorPts = Math.max(caja.getWidth(), caja.getHeight());
+        float dpi = 72f;
+        if (ladoMayorPts > 0 && ladoMayorPts * dpi / 72f > MAX_LADO_RENDER_PDF) {
+            dpi = MAX_LADO_RENDER_PDF * 72f / ladoMayorPts;
+        }
+        return new PDFRenderer(pdf).renderImageWithDPI(0, Math.max(dpi, 1f));
     }
 
     /**

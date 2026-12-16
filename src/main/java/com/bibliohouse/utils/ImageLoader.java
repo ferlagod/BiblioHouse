@@ -38,7 +38,9 @@ import java.util.concurrent.Executors;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageReader;
 import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
 import javafx.concurrent.Task;
 import javafx.scene.image.Image;
@@ -93,6 +95,7 @@ public class ImageLoader {
      * frente a URLs que devuelvan archivos enormes.
      */
     private static final int MAX_DESCARGA_BYTES = 15 * 1024 * 1024;
+    private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger(ImageLoader.class.getName());
 
     // Caché en memoria (LRU) — envuelta en synchronizedMap para acceso seguro
     // desde el hilo FX y el ExecutorService simultáneamente.
@@ -797,8 +800,88 @@ public class ImageLoader {
         if (archivoOrigen == null || !archivoOrigen.exists() || archivoDestino == null) {
             return false;
         }
+        if (archivoOrigen.length() > MAX_DESCARGA_BYTES) {
+            return false;
+        }
+        try (ImageInputStream iis = ImageIO.createImageInputStream(archivoOrigen)) {
+            BufferedImage img = leerImagenAcotada(iis);
+            if (img != null) {
+                return redimensionarYComprimirPortada(img, archivoDestino);
+            }
+        } catch (IOException ignored) {
+        }
+        return false;
+    }
+
+    /**
+     * Número máximo de píxeles que se aceptan al decodificar una imagen
+     * (25 megapíxeles). Protege frente a "bombas de píxeles": imágenes de pocos
+     * KB que declaran 65000×65000 y agotan la memoria al decodificarse.
+     */
+    public static final long MAX_PIXELES_IMAGEN = 25_000_000L;
+
+    /**
+     * Decodifica una imagen comprobando antes sus dimensiones declaradas en la
+     * cabecera, sin decodificar los píxeles, y su tamaño en disco.
+     *
+     * @param archivo Archivo de imagen.
+     * @return La imagen, o null si no se reconoce o supera
+     * {@link #MAX_PIXELES_IMAGEN}.
+     * @throws IOException Si falla la lectura.
+     */
+    public static BufferedImage leerImagenSegura(File archivo) throws IOException {
+        if (archivo == null || !archivo.isFile() || archivo.length() > MAX_DESCARGA_BYTES) {
+            return null;
+        }
+        try (ImageInputStream iis = ImageIO.createImageInputStream(archivo)) {
+            return leerImagenAcotada(iis);
+        }
+    }
+
+    /**
+     * Decodifica una imagen comprobando antes sus dimensiones (ver
+     * {@link #leerImagenSegura(File)}).
+     *
+     * @param iis Flujo de imagen.
+     * @return La imagen, o null si no se reconoce o es demasiado grande.
+     * @throws IOException Si falla la lectura.
+     */
+    static BufferedImage leerImagenAcotada(ImageInputStream iis) throws IOException {
+        if (iis == null) {
+            return null;
+        }
+        Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+        if (!readers.hasNext()) {
+            return null;
+        }
+        ImageReader reader = readers.next();
         try {
-            BufferedImage img = ImageIO.read(archivoOrigen);
+            reader.setInput(iis, true, true);
+            long w = reader.getWidth(0);
+            long h = reader.getHeight(0);
+            if (w <= 0 || h <= 0 || w * h > MAX_PIXELES_IMAGEN) {
+                LOGGER.log(java.util.logging.Level.WARNING, "Imagen rechazada por dimensiones excesivas: {0}x{1}", new Object[]{w, h});
+                return null;
+            }
+            return reader.read(0);
+        } finally {
+            reader.dispose();
+        }
+    }
+
+    /**
+     * Decodifica y optimiza una portada a partir de bytes en memoria.
+     *
+     * @param bytes Bytes de la imagen.
+     * @param archivoDestino Archivo JPEG de destino.
+     * @return true si se pudo guardar.
+     */
+    public static boolean redimensionarYComprimirPortada(byte[] bytes, File archivoDestino) {
+        if (bytes == null || bytes.length == 0 || bytes.length > MAX_DESCARGA_BYTES || archivoDestino == null) {
+            return false;
+        }
+        try (ImageInputStream iis = ImageIO.createImageInputStream(new java.io.ByteArrayInputStream(bytes))) {
+            BufferedImage img = leerImagenAcotada(iis);
             if (img != null) {
                 return redimensionarYComprimirPortada(img, archivoDestino);
             }
@@ -821,10 +904,9 @@ public class ImageLoader {
             return false;
         }
         try {
-            BufferedImage img = ImageIO.read(inputStream);
-            if (img != null) {
-                return redimensionarYComprimirPortada(img, archivoDestino);
-            }
+            // Lectura acotada: un flujo descomprimido de un ZIP podría no tener fin
+            byte[] bytes = inputStream.readNBytes(MAX_DESCARGA_BYTES + 1);
+            return redimensionarYComprimirPortada(bytes, archivoDestino);
         } catch (IOException ignored) {
         }
         return false;

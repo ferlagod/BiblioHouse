@@ -282,7 +282,7 @@ public class ServicioExportarWeb {
         }
 
         try {
-            BufferedImage original = ImageIO.read(archivo);
+            BufferedImage original = com.bibliohouse.utils.ImageLoader.leerImagenSegura(archivo);
             if (original == null) {
                 return generarPlaceholderSVG(libro.getTitulo(), libro.getAutor());
             }

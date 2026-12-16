@@ -1264,7 +1264,7 @@ public class JsonManager {
                 if (libro.getRutaArchivoDigital().toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) {
                     File pdfFile = new File(libro.getRutaArchivoDigital());
                     if (pdfFile.exists()) {
-                        try (org.apache.pdfbox.pdmodel.PDDocument pdf = org.apache.pdfbox.Loader.loadPDF(pdfFile)) {
+                        try (org.apache.pdfbox.pdmodel.PDDocument pdf = org.apache.pdfbox.Loader.loadPDF(pdfFile, org.apache.pdfbox.io.IOUtils.createTempFileOnlyStreamCache())) {
                             int pags = pdf.getNumberOfPages();
                             if (pags > 0) {
                                 libro.setPaginasTotales(pags);
