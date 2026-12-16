@@ -397,6 +397,7 @@ public class SagasController {
                 for (Libro l : librosDeSaga) {
                     l.setSerie(null);
                     l.setOrdenEnSerie(0);
+                    l.marcarModificado();
                 }
             }
 
@@ -437,6 +438,7 @@ public class SagasController {
 
                 for (Libro l : librosDeSaga) {
                     l.setSerie(nuevoNombre);
+                    l.marcarModificado();
                 }
 
                 ejecutarGuardado();

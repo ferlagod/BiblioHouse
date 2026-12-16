@@ -1155,6 +1155,7 @@ public class PrimaryController implements Initializable {
         }
         libro.setPoseido(true);
         libro.setCantidad(1);
+        libro.marcarModificado();
         if (listaLibrosCompleta != null && !listaLibrosCompleta.contains(libro)) {
             listaLibrosCompleta.add(libro);
             guardarLibrosEnDisco();

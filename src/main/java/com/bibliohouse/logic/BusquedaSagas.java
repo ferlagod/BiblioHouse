@@ -88,6 +88,7 @@ public class BusquedaSagas {
                 if (apiLibro != null && apiLibro.getSerie() != null && !apiLibro.getSerie().isEmpty()) {
                     libro.setSerie(apiLibro.getSerie());
                     libro.setOrdenEnSerie(apiLibro.getOrdenEnSerie());
+                    libro.marcarModificado();
                     actualizados++;
                 }
 

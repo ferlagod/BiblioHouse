@@ -1516,6 +1516,7 @@ public class CatalogoGridController {
             if (!actuales.contains(estanteria)) {
                 actuales.add(estanteria);
                 l.setEstanterias(actuales);
+                l.marcarModificado();
             }
         }
         AppEventBus.getInstance().publish(new AppEventBus.LibroModificadoEvent(null, false));

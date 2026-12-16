@@ -142,15 +142,36 @@ public class NextCloudSyncService {
         }
     }
 
-    private static String extractBaseUrl(String url) {
+    /**
+     * Normaliza la URL del servidor: esquema en minúsculas (acepta
+     * "HTTPS://"), conserva la subruta de instalación (p. ej.
+     * {@code https://host/nextcloud}) y descarta lo que haya desde
+     * {@code /remote.php} y la barra final.
+     */
+    static String extractBaseUrl(String url) {
         try {
             java.net.URI uri = new java.net.URI(url);
+            if (uri.getScheme() == null || uri.getHost() == null) {
+                return url;
+            }
             int port = uri.getPort();
-            String base = uri.getScheme() + "://" + uri.getHost();
+            String base = uri.getScheme().toLowerCase(java.util.Locale.ROOT) + "://" + uri.getHost();
             if (port != -1) {
                 base += ":" + port;
             }
-            return base;
+            String ruta = uri.getRawPath() != null ? uri.getRawPath() : "";
+            int remote = ruta.indexOf("/remote.php");
+            if (remote >= 0) {
+                ruta = ruta.substring(0, remote);
+            }
+            int indexPhp = ruta.indexOf("/index.php");
+            if (indexPhp >= 0) {
+                ruta = ruta.substring(0, indexPhp);
+            }
+            while (ruta.endsWith("/")) {
+                ruta = ruta.substring(0, ruta.length() - 1);
+            }
+            return base + ruta;
         } catch (java.net.URISyntaxException e) {
             String s = url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
             int idx = s.indexOf("/remote.php");
@@ -329,6 +350,7 @@ public class NextCloudSyncService {
                 localCambiado |= descargarArchivosNuevos(sardine, remoteCoversUrl, new File(localDir, "covers"), "covers");
                 localCambiado |= descargarArchivosNuevos(sardine, remoteEbooksUrl, new File(localDir, "ebooks"), "ebooks");
             }
+            guardarEtagsRemotos(sardine, remoteFolderUrl, localDir);
             return localCambiado;
         } catch (IOException e) {
             String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
@@ -617,6 +639,70 @@ public class NextCloudSyncService {
     }
 
     /**
+     * Archivo local (oculto, no se sincroniza) con el ETag de cada archivo de
+     * datos tras la última sincronización.
+     */
+    static final String ARCHIVO_ETAGS = ".nextcloud_etags.properties";
+
+    /**
+     * Decide si un archivo remoto ha cambiado desde la última sincronización.
+     * Si se conoce su ETag se compara con él (no depende de que los relojes
+     * del equipo y del servidor estén en hora); si no, se recurre a la fecha
+     * de modificación.
+     *
+     * @param remoteRes Recurso remoto.
+     * @param localFile Archivo local.
+     * @param etagConocido ETag guardado en la última sincronización, o null.
+     * @return true si conviene descargarlo.
+     */
+    static boolean haCambiadoEnRemoto(DavResource remoteRes, File localFile, String etagConocido) {
+        if (localFile == null || !localFile.exists()) {
+            return true;
+        }
+        String etag = remoteRes.getEtag();
+        if (etag != null && !etag.isBlank() && etagConocido != null) {
+            return !etag.equals(etagConocido);
+        }
+        return esRecursoRemotoMasReciente(remoteRes.getModified(), localFile);
+    }
+
+    static java.util.Properties cargarEtags(String localDir) {
+        java.util.Properties p = new java.util.Properties();
+        File f = new File(localDir, ARCHIVO_ETAGS);
+        if (f.isFile()) {
+            try (Reader r = new InputStreamReader(new java.io.FileInputStream(f), StandardCharsets.UTF_8)) {
+                p.load(r);
+            } catch (IOException e) {
+                LOGGER.log(Level.FINE, "No se pudieron leer los ETag de NextCloud", e);
+            }
+        }
+        return p;
+    }
+
+    /**
+     * Guarda el ETag actual de los archivos de datos remotos tras una
+     * sincronización completa.
+     */
+    private void guardarEtagsRemotos(Sardine sardine, String remoteFolderUrl, String localDir) {
+        try {
+            java.util.Properties p = new java.util.Properties();
+            java.util.Set<String> datos = new java.util.HashSet<>(java.util.Arrays.asList(DB_FILES));
+            for (DavResource res : sardine.list(remoteFolderUrl)) {
+                if (!res.isDirectory() && res.getName() != null && res.getEtag() != null
+                        && datos.contains(res.getName())) {
+                    p.setProperty(res.getName(), res.getEtag());
+                }
+            }
+            File f = new File(localDir, ARCHIVO_ETAGS);
+            try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(f), StandardCharsets.UTF_8)) {
+                p.store(w, "ETag de NextCloud tras la ultima sincronizacion");
+            }
+        } catch (IOException e) {
+            LOGGER.log(Level.FINE, "No se pudieron guardar los ETag de NextCloud", e);
+        }
+    }
+
+    /**
      * Comprueba si el recurso remoto de NextCloud es más reciente que el
      * archivo local correspondiente. Si el archivo local no existe, se
      * considera que el remoto debe descargarse.
@@ -663,6 +749,7 @@ public class NextCloudSyncService {
             }
 
             List<DavResource> remoteResources = sardine.list(remoteFolderUrl);
+            java.util.Properties etags = cargarEtags(localDir);
             Map<String, DavResource> remoteFilesMap = new HashMap<>();
             for (DavResource res : remoteResources) {
                 if (!res.isDirectory() && res.getName() != null) {
@@ -675,7 +762,7 @@ public class NextCloudSyncService {
                 DavResource remoteRes = remoteFilesMap.get(dbFile.toLowerCase(java.util.Locale.ROOT));
                 if (remoteRes != null) {
                     File localFile = new File(localDir, dbFile);
-                    if (esRecursoRemotoMasReciente(remoteRes.getModified(), localFile)) {
+                    if (haCambiadoEnRemoto(remoteRes, localFile, etags.getProperty(dbFile))) {
                         LOGGER.log(Level.INFO, "Cambio remoto detectado en {0}: remoto ({1}), local ({2})",
                                 new Object[]{dbFile, remoteRes.getModified(),
                                     localFile.exists() ? new Date(localFile.lastModified()) : "no existe"});

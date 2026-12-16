@@ -32,6 +32,11 @@ public class Socio {
     private String dni; // El DNI o documento de identidad
     private String domicilio; // Dónde vive
     private int numeroSocio; // Un número único para identificarlo 
+    /**
+     * Instante (ms) de la última edición. Decide qué versión gana al
+     * sincronizar entre dispositivos; 0 en datos de versiones anteriores.
+     */
+    private long ultimaModificacion;
 
     /**
      * Constructor vacío. Nos sirve para crear un socio sin datos iniciales y
@@ -121,6 +126,31 @@ public class Socio {
      */
     public void setDni(String dni) {
         this.dni = dni;
+    }
+
+    /**
+     * Instante de la última edición de la ficha.
+     *
+     * @return Milisegundos desde epoch (0 si es anterior a esta versión).
+     */
+    public long getUltimaModificacion() {
+        return ultimaModificacion;
+    }
+
+    /**
+     * Establece el instante de la última edición.
+     *
+     * @param ultimaModificacion Instante en milisegundos.
+     */
+    public void setUltimaModificacion(long ultimaModificacion) {
+        this.ultimaModificacion = ultimaModificacion;
+    }
+
+    /**
+     * Marca la ficha como modificada ahora.
+     */
+    public void marcarModificado() {
+        this.ultimaModificacion = System.currentTimeMillis();
     }
 
     /**

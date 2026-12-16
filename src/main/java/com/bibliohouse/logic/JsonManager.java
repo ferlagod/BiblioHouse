@@ -92,13 +92,15 @@ public class JsonManager {
     public static final String COL_DESEOS = "deseos";
     public static final String COL_SOCIOS = "socios";
     public static final String COL_PRESTAMOS = "prestamos";
+    public static final String COL_ESTANTERIAS = "estanterias";
 
     /**
      * Archivos de datos que se fusionan elemento a elemento durante la
      * sincronización (en vez de sobrescribirse completos).
      */
     public static final java.util.Set<String> ARCHIVOS_FUSIONABLES = java.util.Set.of(
-            ARCHIVO_ELIMINADOS, "biblioteca.json", "deseos.json", "socios.json", "prestamos.json");
+            ARCHIVO_ELIMINADOS, "biblioteca.json", "deseos.json", "socios.json", "prestamos.json",
+            "estanterias.json", "progreso_lectura.json");
 
     /**
      * Antigüedad máxima de una marca de borrado antes de purgarse (1 año).
@@ -920,6 +922,64 @@ public class JsonManager {
     }
 
     /**
+     * Fusiona los progresos de lectura de dos dispositivos libro a libro: para
+     * cada libro gana la sesión de lectura más reciente. Así, leer libros
+     * distintos en dos equipos ya no hace que uno pise el progreso del otro.
+     *
+     * @param locales Progresos locales.
+     * @param remotos Progresos remotos.
+     * @return Mapa fusionado.
+     */
+    static Map<String, ProgresoLectura> fusionarProgresos(Map<String, ProgresoLectura> locales,
+            Map<String, ProgresoLectura> remotos) {
+        Map<String, ProgresoLectura> fusion = new HashMap<>();
+        if (locales != null) {
+            locales.forEach((k, v) -> {
+                if (k != null && v != null) {
+                    fusion.put(k, v);
+                }
+            });
+        }
+        if (remotos != null) {
+            remotos.forEach((k, r) -> {
+                if (k == null || r == null) {
+                    return;
+                }
+                fusion.merge(k, r, (l, rem) -> fechaLectura(rem).compareTo(fechaLectura(l)) > 0 ? rem : l);
+            });
+        }
+        return fusion;
+    }
+
+    private static String fechaLectura(ProgresoLectura p) {
+        // ISO-8601 local: el orden alfabético coincide con el cronológico
+        return p.getFechaUltimaLectura() != null ? p.getFechaUltimaLectura() : "";
+    }
+
+    /**
+     * Une las estanterías de dos dispositivos conservando el orden local y
+     * descartando las que tienen marca de borrado.
+     *
+     * @param locales Estanterías locales.
+     * @param remotas Estanterías remotas.
+     * @param eliminadas Marcas de borrado (nombre → instante), puede ser null.
+     * @return Lista unida sin duplicados.
+     */
+    static List<String> fusionarEstanterias(List<String> locales, List<String> remotas, Map<String, Long> eliminadas) {
+        java.util.LinkedHashSet<String> union = new java.util.LinkedHashSet<>();
+        if (locales != null) {
+            locales.stream().filter(java.util.Objects::nonNull).forEach(union::add);
+        }
+        if (remotas != null) {
+            remotas.stream().filter(java.util.Objects::nonNull).forEach(union::add);
+        }
+        if (eliminadas != null && !eliminadas.isEmpty()) {
+            union.removeIf(eliminadas::containsKey);
+        }
+        return new ArrayList<>(union);
+    }
+
+    /**
      * Fusiona el contenido remoto de un archivo de datos con su versión local
      * y guarda el resultado en disco (sin disparar otra sincronización ni
      * alterar las claves conocidas por la interfaz).
@@ -956,8 +1016,11 @@ public class JsonManager {
                 Type tipo = new TypeToken<ArrayList<Socio>>() {
                 }.getType();
                 List<Socio> remotos = gson.fromJson(remoto, tipo);
+                // Gana la ficha modificada más recientemente (antes ganaba siempre la local)
                 List<Socio> fusion = fusionarPorClave(cargarDatos(sociosDatabasePath, tipo, "socios"), remotos,
-                        JsonManager::obtenerClaveSocio, (l, r) -> l, eliminados.get(COL_SOCIOS));
+                        JsonManager::obtenerClaveSocio,
+                        (l, r) -> r.getUltimaModificacion() > l.getUltimaModificacion() ? r : l,
+                        eliminados.get(COL_SOCIOS));
                 guardarObjeto(fusion, sociosDatabasePath, "socios", false);
             }
             case "prestamos.json" -> {
@@ -970,6 +1033,26 @@ public class JsonManager {
                         (l, r) -> l.getFechaDevolucion() == null && r.getFechaDevolucion() != null ? r : l,
                         eliminados.get(COL_PRESTAMOS));
                 guardarObjeto(fusion, prestamosDatabasePath, "préstamos", false);
+            }
+            case "estanterias.json" -> {
+                Type tipo = new TypeToken<ArrayList<String>>() {
+                }.getType();
+                List<String> remotas = gson.fromJson(remoto, tipo);
+                List<String> fusion = fusionarEstanterias(cargarDatos(estanteriasDatabasePath, tipo, "estanterías"),
+                        remotas, eliminados.get(COL_ESTANTERIAS));
+                guardarObjeto(fusion, estanteriasDatabasePath, "estanterías", false);
+            }
+            case "progreso_lectura.json" -> {
+                Type tipo = new TypeToken<HashMap<String, ProgresoLectura>>() {
+                }.getType();
+                Map<String, ProgresoLectura> remotos = gson.fromJson(remoto, tipo);
+                Map<String, ProgresoLectura> locales = cargarObjeto(progresoLecturaFilePath, tipo, "progresos de lectura");
+                Map<String, ProgresoLectura> fusion = fusionarProgresos(locales, remotos);
+                // Lo pendiente en memoria también se conserva si es más reciente
+                fusion = fusionarProgresos(fusion, new HashMap<>(cacheProgresos));
+                cacheProgresos.clear();
+                cacheProgresos.putAll(fusion);
+                guardarObjeto(new HashMap<>(fusion), progresoLecturaFilePath, "progreso de lectura", false);
             }
             default ->
                 throw new IllegalArgumentException("Archivo no fusionable: " + nombreArchivo);
@@ -1383,6 +1466,10 @@ public class JsonManager {
      * @param estanterias La lista de estanterías a guardar.
      */
     public void guardarEstanterias(List<String> estanterias) {
+        // Las estanterías borradas dejan marca para que la sincronización no
+        // las resucite desde otro dispositivo
+        actualizarEliminados(COL_ESTANTERIAS, estanterias != null
+                ? new java.util.HashSet<>(estanterias) : new java.util.HashSet<>());
         guardarDatos(estanterias, estanteriasDatabasePath, "estanterías");
     }
 
@@ -1395,7 +1482,9 @@ public class JsonManager {
     public List<String> cargarEstanterias() {
         Type tipoLista = new TypeToken<ArrayList<String>>() {
         }.getType();
-        return cargarDatos(estanteriasDatabasePath, tipoLista, "estanterías");
+        List<String> estanterias = cargarDatos(estanteriasDatabasePath, tipoLista, "estanterías");
+        recordarClaves(COL_ESTANTERIAS, new java.util.HashSet<>(estanterias));
+        return estanterias;
     }
 
     /**

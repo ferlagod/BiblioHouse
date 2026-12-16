@@ -95,6 +95,7 @@ public class PrestamoService {
         Prestamo nuevoPrestamo = new Prestamo(libroOriginal, socio);
         listaPrestamosCompleta.add(nuevoPrestamo);
         libroOriginal.setCantidad(libroOriginal.getCantidad() - 1);
+        libroOriginal.marcarModificado();
 
         jsonManager.guardarPrestamos(new ArrayList<>(listaPrestamosCompleta));
         jsonManager.guardarLibros(new ArrayList<>(listaLibrosCompleta));
@@ -124,6 +125,7 @@ public class PrestamoService {
                 .ifPresentOrElse(
                         libro -> {
                             libro.setCantidad(libro.getCantidad() + 1);
+                            libro.marcarModificado();
                             LOGGER.log(Level.INFO, "Stock devuelto para el libro: {0}", libro.getTitulo());
                         },
                         () -> LOGGER.log(Level.WARNING, "No se encontró el libro con ID {0} para devolver stock.", p.getLibroId())

@@ -80,6 +80,7 @@ public class LibroService {
                 for (int i = 1; i < grupo.size(); i++) {
                     Libro duplicado = grupo.get(i);
                     principal.setCantidad(principal.getCantidad() + duplicado.getCantidad());
+                    principal.marcarModificado();
                     librosParaBorrar.add(duplicado);
                     contadorFusionados++;
                     reporte.append("✔️ ").append(principal.getTitulo()).append(" (Fusionado)\n");
@@ -128,6 +129,7 @@ public class LibroService {
         if (libro != null) {
             int nuevoStock = libro.getCantidad() + variacion;
             libro.setCantidad(Math.max(nuevoStock, 0)); // Evitar stock negativo
+            libro.marcarModificado();
             jsonManager.guardarLibros(new ArrayList<>(listaLibrosCompleta));
         }
     }

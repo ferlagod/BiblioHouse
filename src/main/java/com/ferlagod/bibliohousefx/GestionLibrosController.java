@@ -380,6 +380,7 @@ public class GestionLibrosController {
             if (result.isPresent()) {
                 if (result.get() == btnSumar) {
                     libroExistente.setCantidad(libroExistente.getCantidad() + cantidad);
+                    libroExistente.marcarModificado();
                     if (jsonManager != null && listaLibrosCompleta != null) {
                         jsonManager.guardarLibros(listaLibrosCompleta);
                     }

@@ -145,6 +145,7 @@ public class GestionSociosController {
         socioEnEdicion.setApellidos(apellidos);
         socioEnEdicion.setDni(txtDni.getText().trim());
         socioEnEdicion.setDomicilio(txtDomicilio.getText().trim());
+        socioEnEdicion.marcarModificado();
 
         guardado = true;
         cerrarVentana();
