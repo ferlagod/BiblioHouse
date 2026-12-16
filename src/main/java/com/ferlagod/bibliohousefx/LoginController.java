@@ -45,7 +45,7 @@ import javafx.stage.Stage;
  * nuevos usuarios. Si no tienes llave, no pasas.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class LoginController {
 

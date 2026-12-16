@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Peticiones HTTP: bloqueo de destinos locales (SSRF) y tamaño máximo.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 @Tag("security")
 class TestSeguridadHttp {

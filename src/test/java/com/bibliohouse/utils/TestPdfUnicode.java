@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Exportaciones PDF con títulos en otros alfabetos, emojis y textos largos.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 class TestPdfUnicode {
 

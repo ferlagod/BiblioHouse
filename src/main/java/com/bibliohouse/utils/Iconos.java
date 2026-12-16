@@ -29,7 +29,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
  * (AtlantaFX) o de la regla CSS {@code .ikonli-font-icon} del contenedor.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public final class Iconos {
 

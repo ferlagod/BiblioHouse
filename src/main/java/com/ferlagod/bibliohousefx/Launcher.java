@@ -22,7 +22,7 @@ package com.ferlagod.bibliohousefx;
  * llama al main de la clase App.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class Launcher {
 

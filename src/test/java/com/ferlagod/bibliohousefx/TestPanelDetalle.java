@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Pruebas del panel lateral de ficha de libro en la ventana principal.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 class TestPanelDetalle {
 

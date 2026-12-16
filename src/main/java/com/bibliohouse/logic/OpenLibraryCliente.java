@@ -41,7 +41,7 @@ import java.util.stream.IntStream;
  * devuelve los resultados como objetos Libro.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class OpenLibraryCliente {
 
@@ -126,7 +126,8 @@ public class OpenLibraryCliente {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(urlCompleta))
                     .timeout(Duration.ofSeconds(10))
-                    .header("User-Agent", "BiblioHouse/1.0 (ferlagod@example.com)")
+                    .header("User-Agent", "BiblioHouse/" + com.bibliohouse.utils.UpdateChecker.getVersionActual()
+                            + " (+https://forjalibre.eu/ferlagod/BiblioHouse)")
                     .header("Accept", "application/json")
                     .build();
 

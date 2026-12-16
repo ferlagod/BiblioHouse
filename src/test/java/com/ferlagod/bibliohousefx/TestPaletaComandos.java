@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Comprueba los atajos que muestra la paleta de comandos y su búsqueda.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class TestPaletaComandos {
 

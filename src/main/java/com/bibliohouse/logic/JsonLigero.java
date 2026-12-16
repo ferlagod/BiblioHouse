@@ -30,7 +30,7 @@ import com.google.gson.JsonParser;
  * clave no existe o tiene otro tipo.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 final class JsonLigero {
 

@@ -14,7 +14,7 @@ import java.util.logging.Logger;
  * (Google Books, OpenLibrary, Inventaire).
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class BusquedaService {
 

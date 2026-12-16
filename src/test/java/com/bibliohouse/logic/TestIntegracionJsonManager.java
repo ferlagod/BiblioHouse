@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Clase TestIntegracionJsonManager.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 class TestIntegracionJsonManager {
 

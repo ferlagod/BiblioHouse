@@ -38,7 +38,7 @@ import java.util.logging.Logger;
  * Cliente para conectar con Google Books. Si OpenLib no va, usamos esto.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class GoogleBooksCliente {
 

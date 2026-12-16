@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * segundos (máximo 5 minutos) antes de volver a intentarlo.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class LimitadorIntentos {
 

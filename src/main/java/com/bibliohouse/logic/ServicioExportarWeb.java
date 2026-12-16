@@ -46,7 +46,7 @@ import javax.imageio.stream.MemoryCacheImageOutputStream;
  * Base64 data URIs para máxima portabilidad (un solo archivo sin dependencias).
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class ServicioExportarWeb {
 

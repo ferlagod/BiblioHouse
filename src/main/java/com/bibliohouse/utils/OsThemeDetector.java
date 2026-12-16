@@ -34,7 +34,7 @@ import javafx.application.Platform;
  * y Linux (GNOME/Freedesktop color-scheme).
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class OsThemeDetector {
 

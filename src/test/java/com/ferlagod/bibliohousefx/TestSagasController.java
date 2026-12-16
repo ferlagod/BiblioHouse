@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * La vista de sagas tolera una lista nula y no acumula listeners al refrescar.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 class TestSagasController {
 

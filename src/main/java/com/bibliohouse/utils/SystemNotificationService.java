@@ -35,7 +35,7 @@ import java.util.logging.Logger;
  * Action Center vía SystemTray).
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class SystemNotificationService {
 

@@ -38,7 +38,7 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
  * 
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public final class PdfFontHelper {
 

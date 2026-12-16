@@ -54,7 +54,7 @@ import javafx.util.Duration;
  * Clase para cargar imágenes de forma asíncrona con caché multinivel.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class ImageLoader {
 

@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * inválidas en el constructor e ids con path traversal en la biblioteca.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 class TestSeguridad {
 

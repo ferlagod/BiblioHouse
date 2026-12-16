@@ -1,9 +1,9 @@
 # ![BiblioHouse Logo](https://imgur.com/ibLRiqI.png) BiblioHouse
 
-[![Version: 2.3.0](https://img.shields.io/badge/Version-2.3.0-blue.svg?style=flat-square)](https://forjalibre.eu/ferlagod/BiblioHouse)
+[![Version: 2.4.0](https://img.shields.io/badge/Version-2.4.0-blue.svg?style=flat-square)](https://forjalibre.eu/ferlagod/BiblioHouse)
 [![Java 21](https://img.shields.io/badge/Java-21-orange.svg?style=flat-square)](https://adoptium.net/)
 [![JavaFX 21.0.5](https://img.shields.io/badge/JavaFX-21.0.5-blue.svg?style=flat-square)](https://openjfx.io/)
-[![Tests](https://img.shields.io/badge/Tests-58%2F58%20Passing-brightgreen.svg?style=flat-square)](https://forjalibre.eu/ferlagod/BiblioHouse)
+[![Tests](https://img.shields.io/badge/Tests-187%2F187%20Passing-brightgreen.svg?style=flat-square)](https://forjalibre.eu/ferlagod/BiblioHouse)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL_v3-green.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-3.0.html)
 [![Open Source](https://img.shields.io/badge/Open_Source-%E2%9D%A4-red.svg?style=flat-square)](https://forjalibre.eu/ferlagod/BiblioHouse)
 
@@ -12,6 +12,15 @@
 ---
 
 ## ✨ Características Principales
+
+### 🆕 Novedades v2.4
+* **Lector EPUB con memoria exacta:** vuelve a la página precisa donde lo dejaste y avisa con claridad si un archivo está dañado.
+* **Sincronización NextCloud más segura:** fusiona los cambios de cada equipo (progreso, estanterías y socios) sin perder datos, solo descarga lo que ha cambiado y no se queda colgada si el servidor no responde.
+* **PDF en cualquier alfabeto:** informes, carnets y etiquetas admiten japonés, árabe, cirílico o emojis y ajustan las líneas al ancho de página.
+* **Escáner por lotes:** añade varios ISBN de una vez.
+* **Más rápida con miles de libros:** arranque, búsqueda, catálogo y exportación web optimizados.
+* **Interfaz más accesible:** modo oscuro y alto contraste en todos los diálogos, campos con nombre para lectores de pantalla, diálogo de edición traducido, ventanas que recuerdan su tamaño y caben en pantallas pequeñas, y paleta de comandos con los atajos de cada sistema.
+* **Más robustez y seguridad:** copias de los datos dañados en vez de perderlos, importaciones validadas, búsqueda de sagas cancelable, confirmación clara al reemplazar la biblioteca y mensajes de error comprensibles.
 
 ### ⚡ Productividad, Búsqueda y Accesibilidad (Novedades v2.2)
 * **Paleta de Comandos Universal (`Ctrl+K` / `Cmd+K`):** Acceso instantáneo flotante estilo Spotlight / Raycast para buscar libros por título, autor o género y ejecutar acciones directas desde cualquier lugar.
@@ -121,16 +130,16 @@ mvn jpackage:jpackage
 | **Interfaz Gráfica** | JavaFX 21.0.5 + FXML + CSS |
 | **Captura y Escáner** | OpenCV 4.9.0 + ZXing 3.5.3 |
 | **Persistencia** | Gson 2.13.2 (JSON atómico debounced) |
-| **Documentos y Etiquetas** | Apache PDFBox 3.0.4 + Roboto TrueType Fonts |
-| **Sincronización WebDAV** | Sardine 5.10 |
-| **Pruebas Unitarias** | JUnit 5 + Mockito 5.12 |
+| **Documentos y Etiquetas** | Apache PDFBox 3.0.8 + Roboto TrueType Fonts |
+| **Sincronización WebDAV** | Sardine 5.13 |
+| **Pruebas Unitarias** | JUnit 5.14 + Mockito 5.25 + TestFX |
 | **Empaquetado Nativo** | Maven Compiler Plugin 3.13.0 + JPackage Plugin |
 
 ---
 
 ## 📄 Licencia
 
-Este proyecto es Software Libre publicado bajo los términos de la **Licencia Pública General de GNU versión 3.0 (GNU GPL v3)**. Tienes la libertad de ejecutarlo, estudiar cómo funciona, adaptarlo a tus necesidades y redistribuirlo. Consulta el archivo [LICENSE.txt](file:///Users/ferlagod/Desktop/BiblioHouse/BiblioHouse/BiblioHouse/LICENSE.txt) para más información.
+Este proyecto es Software Libre publicado bajo los términos de la **Licencia Pública General de GNU versión 3.0 (GNU GPL v3)**. Tienes la libertad de ejecutarlo, estudiar cómo funciona, adaptarlo a tus necesidades y redistribuirlo. Consulta el archivo [LICENSE.txt](LICENSE.txt) para más información.
 
 ---
 

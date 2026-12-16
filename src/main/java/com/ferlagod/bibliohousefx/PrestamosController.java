@@ -39,7 +39,7 @@ import javafx.scene.control.TableView;
  * activos.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class PrestamosController {
 

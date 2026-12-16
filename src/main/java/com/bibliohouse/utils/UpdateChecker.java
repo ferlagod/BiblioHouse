@@ -32,7 +32,7 @@ import javafx.application.Platform;
  * actual y notifica el resultado mediante un callback.
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class UpdateChecker {
 
@@ -44,7 +44,7 @@ public class UpdateChecker {
     /**
      * Devuelve la versión empaquetada en {@code version.properties}.
      *
-     * @return Versión de la aplicación (p. ej. "2.3.0").
+     * @return Versión de la aplicación (p. ej. "2.4.0").
      */
     public static String getVersionActual() {
         return VERSION_ACTUAL;

@@ -54,7 +54,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
  * Ctrl+K en Windows/Linux).
  *
  * @author ferlagod (Fernando Lago Dávila)
- * @version 2.3
+ * @version 2.4
  */
 public class PaletaComandosDialog {
 
