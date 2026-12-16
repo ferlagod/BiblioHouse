@@ -92,4 +92,39 @@ class TestConcurrenciaDatos {
         assertEquals(2, libro.getCantidad());
         jm.shutdown();
     }
+
+    @Test
+    void testArchivoDanadoSeConservaYNoPisaElBackup() throws Exception {
+        File dir = new File(tempDir, "c");
+        JsonManager jm = new JsonManager(dir.getAbsolutePath());
+        jm.guardarEstanterias(new ArrayList<>(List.of("Buena")));
+        jm.guardarEstanterias(new ArrayList<>(List.of("Buena", "Otra"))); // crea .bak con ["Buena"]
+        jm.shutdown();
+
+        File principal = new File(dir, "estanterias.json");
+        java.nio.file.Files.writeString(principal.toPath(), "{esto no es json");
+        JsonManager jm2 = new JsonManager(dir.getAbsolutePath());
+        assertEquals(List.of("Buena"), jm2.cargarEstanterias(), "Se recupera del .bak");
+        assertTrue(jm2.getArchivosIrrecuperables().isEmpty());
+        String[] copias = dir.list((d, n) -> n.startsWith("estanterias.json.danado-"));
+        assertEquals(1, copias.length, "Se conserva una copia del archivo dañado");
+
+        // El siguiente guardado no debe copiar el archivo dañado sobre el .bak bueno
+        jm2.guardarEstanterias(new ArrayList<>(List.of("Buena", "Nueva")));
+        String bak = java.nio.file.Files.readString(new File(dir, "estanterias.json.bak").toPath());
+        assertTrue(bak.contains("Buena") && !bak.contains("esto no es json"), bak);
+        jm2.shutdown();
+    }
+
+    @Test
+    void testArchivoYBackupDanadosSeAvisan() throws Exception {
+        File dir = new File(tempDir, "d");
+        dir.mkdirs();
+        java.nio.file.Files.writeString(new File(dir, "estanterias.json").toPath(), "[roto");
+        java.nio.file.Files.writeString(new File(dir, "estanterias.json.bak").toPath(), "[roto también");
+        JsonManager jm = new JsonManager(dir.getAbsolutePath());
+        jm.cargarEstanterias();
+        assertEquals(java.util.Set.of("estanterias.json"), jm.getArchivosIrrecuperables());
+        jm.shutdown();
+    }
 }

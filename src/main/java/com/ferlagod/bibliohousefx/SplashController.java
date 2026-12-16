@@ -102,8 +102,8 @@ public class SplashController implements Initializable {
                 // Trabajo real: verificar que la carpeta de datos existe
                 java.io.File dataDir = new java.io.File(
                         System.getProperty("user.home") + java.io.File.separator + "BiblioHouse");
-                if (!dataDir.exists()) {
-                    dataDir.mkdirs();
+                if (!dataDir.exists() && !dataDir.mkdirs()) {
+                    throw new java.io.IOException(dataDir.getAbsolutePath());
                 }
 
                 updateProgress(40, 100);
@@ -143,6 +143,24 @@ public class SplashController implements Initializable {
             fadeOut.setToValue(0.0);
             fadeOut.setOnFinished(ev -> App.getApp().loadWelcome());
             fadeOut.play();
+        });
+
+        // Sin esto, un fallo (p. ej. sin permisos en la carpeta de datos)
+        // dejaba el splash congelado para siempre
+        task.setOnFailed(e -> {
+            Throwable error = task.getException();
+            java.util.logging.Logger.getLogger(SplashController.class.getName())
+                    .log(java.util.logging.Level.SEVERE, "Fallo preparando la aplicación", error);
+            progressBar.progressProperty().unbind();
+            lblStatus.textProperty().unbind();
+            javafx.scene.control.Alert alerta = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
+            alerta.setHeaderText(com.bibliohouse.logic.LanguageManager.getString("splash.error.header", "No se pudo preparar la aplicación"));
+            alerta.setContentText(String.format(com.bibliohouse.logic.LanguageManager.getString("splash.error.content",
+                    "Comprueba que tienes permiso de escritura en la carpeta BiblioHouse. Detalle: %s"),
+                    error != null ? error.getMessage() : ""));
+            alerta.showAndWait();
+            // Se continúa igualmente: la pantalla de inicio informará si falta algo
+            App.getApp().loadWelcome();
         });
 
         com.bibliohouse.utils.Hilos.ejecutar(task);

@@ -553,6 +553,23 @@ public class PrimaryController implements Initializable {
         cargarDatos(null);
     }
 
+    /**
+     * Avisa de que algún archivo de datos estaba dañado y no se pudo
+     * recuperar, en lugar de mostrar la biblioteca vacía sin explicación.
+     */
+    private void avisarDatosDanados(java.util.Set<String> archivos) {
+        Alert alerta = new Alert(Alert.AlertType.WARNING);
+        alerta.setTitle(LanguageManager.getString("data.corrupt.title", "Datos dañados"));
+        alerta.setHeaderText(LanguageManager.getString("data.corrupt.header", "No se pudieron leer algunos archivos de tu biblioteca"));
+        alerta.setContentText(String.format(LanguageManager.getString("data.corrupt.content",
+                "Archivos afectados: %s\n\nSe ha guardado una copia de cada uno en %s."),
+                String.join(", ", archivos), rutaUsuario));
+        if (getWindow() != null) {
+            alerta.initOwner(getWindow());
+        }
+        alerta.show();
+    }
+
     private void cargarDatos(Runnable onCompletado) {
         javafx.concurrent.Task<Void> loadTask = new javafx.concurrent.Task<>() {
             @Override
@@ -562,7 +579,11 @@ public class PrimaryController implements Initializable {
                 List<Socio> socios = jsonManager.cargarSocios();
                 List<Prestamo> prestamos = jsonManager.cargarPrestamos();
 
+                java.util.Set<String> danados = new java.util.TreeSet<>(jsonManager.getArchivosIrrecuperables());
                 Platform.runLater(() -> {
+                    if (!danados.isEmpty()) {
+                        avisarDatosDanados(danados);
+                    }
                     listaDeseos = deseos != null ? deseos : new ArrayList<>();
                     if (listaLibrosCompleta == null) {
                         listaLibrosCompleta = FXCollections.observableArrayList(libros != null ? libros : new ArrayList<>());

@@ -485,8 +485,10 @@ public class JsonManager {
 
         // 2. Si la escritura fue bien, gestionamos el reemplazo atómico
         try {
-            // Creamos un backup del original antes de borrarlo (seguridad extra)
-            if (archivoFinal.exists()) {
+            // Creamos un backup del original antes de borrarlo (seguridad extra),
+            // salvo si el original estaba dañado: pisaría el .bak bueno
+            boolean principalDanado = principalesDanados.remove(archivoFinal.getAbsolutePath());
+            if (archivoFinal.exists() && !principalDanado) {
                 java.nio.file.Files.copy(archivoFinal.toPath(), archivoBackup.toPath(),
                         java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
@@ -556,6 +558,7 @@ public class JsonManager {
     private synchronized <T> T cargarObjeto(String path, Type tipoObjeto, String tipoDato) {
         File file = new File(path);
         File backupFile = new File(path + ".bak");
+        boolean principalDanado = false;
 
         // Intentar cargar el archivo principal
         if (file.exists()) {
@@ -565,9 +568,17 @@ public class JsonManager {
                     LOGGER.log(Level.FINE, "Cargado {0} desde {1}", new Object[]{tipoDato, path});
                     return obj;
                 }
+                principalDanado = file.length() > 0;
             } catch (Exception e) {
                 LOGGER.log(Level.WARNING, "Error al cargar " + path + ". Intentando cargar backup...", e);
+                principalDanado = true;
             }
+        }
+        if (principalDanado) {
+            // Se guarda una copia del archivo dañado y se evita que el próximo
+            // guardado lo copie encima del .bak bueno
+            conservarCopiaDanada(file);
+            principalesDanados.add(file.getAbsolutePath());
         }
 
         // Si llegamos aquí, o no existe el principal o falló. Intentamos backup.
@@ -584,7 +595,44 @@ public class JsonManager {
             }
         }
 
+        if (principalDanado) {
+            // Ni el archivo ni su copia se pueden leer: se avisa al usuario en
+            // lugar de mostrar una biblioteca vacía sin explicación
+            conservarCopiaDanada(backupFile);
+            archivosIrrecuperables.add(file.getName());
+        }
         return null;
+    }
+
+    /** Archivos cuyo contenido no se pudo leer (ni de su copia .bak). */
+    private final java.util.Set<String> archivosIrrecuperables = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Rutas cuyo archivo principal está dañado: no deben pisar su .bak. */
+    private final java.util.Set<String> principalesDanados = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * Archivos de datos que estaban dañados y no se pudieron recuperar ni de
+     * la copia de seguridad. Se conserva una copia
+     * {@code <archivo>.danado-<fecha>} en la misma carpeta.
+     *
+     * @return Nombres de archivo afectados (vacío si todo está bien).
+     */
+    public java.util.Set<String> getArchivosIrrecuperables() {
+        return java.util.Collections.unmodifiableSet(archivosIrrecuperables);
+    }
+
+    private static void conservarCopiaDanada(File archivo) {
+        if (archivo == null || !archivo.isFile()) {
+            return;
+        }
+        String marca = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        File copia = new File(archivo.getParentFile(), archivo.getName() + ".danado-" + marca);
+        try {
+            java.nio.file.Files.copy(archivo.toPath(), copia.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            com.bibliohouse.utils.RutasSeguras.restringirAlPropietario(copia.toPath());
+            LOGGER.log(Level.WARNING, "Copia del archivo dañado conservada en {0}", copia.getName());
+        } catch (IOException e) {
+            LOGGER.log(Level.SEVERE, "No se pudo conservar la copia del archivo dañado " + archivo.getName(), e);
+        }
     }
 
     /**
