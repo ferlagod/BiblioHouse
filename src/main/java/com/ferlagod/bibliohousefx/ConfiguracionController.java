@@ -130,7 +130,7 @@ public class ConfiguracionController {
 
             if (!passEncriptada.isEmpty()) {
                 // AQUI ESTA LA CLAVE: Desencriptar antes de ponerla en la interfaz
-                passLimpia = com.bibliohouse.utils.SeguridadUtil.desencriptar(passEncriptada);
+                passLimpia = com.bibliohouse.utils.SeguridadUtil.leerSecreto(ncPrefs, NC_PREF_PASS);
             } else {
                 // Migración silenciosa desde el antiguo JSON
                 String legacyPass = savedPrefs.getOrDefault("nextcloud.password", "");

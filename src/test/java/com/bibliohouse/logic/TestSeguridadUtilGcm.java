@@ -101,6 +101,25 @@ public class TestSeguridadUtilGcm {
         // La autenticación GCM (Tag) debe detectar la manipulación y devolver el fallback sin lanzar excepción
         String resultado = SeguridadUtil.desencriptar(cifradoManipulado);
         assertNotEquals(original, resultado, "Un texto manipulado no debe descifrarse al contenido original");
-        assertEquals(cifradoManipulado, resultado, "Ante fallo de autenticación GCM debe devolver el texto manipulado de fallback");
+        assertEquals("", resultado, "Ante fallo de autenticación GCM debe fallar en cerrado (cadena vacía)");
+    }
+
+    @Test
+    @DisplayName("Un secreto en formato legado se re-cifra automáticamente a v2 al leerlo")
+    public void testLeerSecretoMigraFormatoLegado() throws Exception {
+        java.util.prefs.Preferences nodo = java.util.prefs.Preferences.userRoot()
+                .node("com/ferlagod/bibliohousefx/test-seguridad");
+        try {
+            java.lang.reflect.Method legado = SeguridadUtil.class.getDeclaredMethod("encriptarLegado", String.class);
+            legado.setAccessible(true);
+            nodo.put("password", (String) legado.invoke(null, "secreto"));
+            assertTrue(SeguridadUtil.necesitaRecifrado(nodo.get("password", "")));
+            assertEquals("secreto", SeguridadUtil.leerSecreto(nodo, "password"));
+            String migrado = nodo.get("password", "");
+            assertTrue(migrado.startsWith("v2:"), "Debe quedar re-cifrado en formato v2");
+            assertFalse(SeguridadUtil.necesitaRecifrado(migrado));
+        } finally {
+            nodo.removeNode();
+        }
     }
 }

@@ -312,6 +312,9 @@
                 <version>3.2.3</version>
                 <configuration>
                     <excludedGroups>${test.excluded.groups}</excludedGroups>
+                    <systemPropertyVariables>
+                        <bibliohouse.vault.dir>${project.build.directory}/test-vault</bibliohouse.vault.dir>
+                    </systemPropertyVariables>
                     <argLine>
                         --add-reads javafx.graphics=ALL-UNNAMED
                         --add-opens javafx.graphics/com.sun.javafx.application=ALL-UNNAMED

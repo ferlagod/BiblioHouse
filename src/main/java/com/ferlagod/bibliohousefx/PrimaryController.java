@@ -322,7 +322,7 @@ public class PrimaryController implements Initializable {
         String ncUser = preferencias.getOrDefault("nextcloud.user", "");
 
         java.util.prefs.Preferences osPrefs = java.util.prefs.Preferences.userRoot().node("com/ferlagod/bibliohousefx/nextcloud");
-        String ncPass = com.bibliohouse.utils.SeguridadUtil.desencriptar(osPrefs.get("password", ""));
+        String ncPass = com.bibliohouse.utils.SeguridadUtil.leerSecreto(osPrefs, "password");
 
         if (!ncUrl.isBlank() && !ncUser.isBlank() && !ncPass.isBlank()) {
             try {
@@ -418,7 +418,7 @@ public class PrimaryController implements Initializable {
         String ncUrl = preferencias.getOrDefault("nextcloud.url", "");
         String ncUser = preferencias.getOrDefault("nextcloud.user", "");
         java.util.prefs.Preferences osPrefs = java.util.prefs.Preferences.userRoot().node("com/ferlagod/bibliohousefx/nextcloud");
-        String ncPass = com.bibliohouse.utils.SeguridadUtil.desencriptar(osPrefs.get("password", ""));
+        String ncPass = com.bibliohouse.utils.SeguridadUtil.leerSecreto(osPrefs, "password");
 
         if (ncUrl.isBlank() || ncUser.isBlank() || ncPass.isBlank()) {
             SystemNotificationService.notificarAlerta(LanguageManager.getString("ui.nextcloud_no_configurado", "NextCloud no configurado"),

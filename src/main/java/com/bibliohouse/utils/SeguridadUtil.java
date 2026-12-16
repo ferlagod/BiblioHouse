@@ -17,6 +17,14 @@
  */
 package com.bibliohouse.utils;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -58,12 +66,28 @@ public class SeguridadUtil {
     private static final String PREFIX_V2 = "v2:";
     private static final String PREF_KEY_MASTER = "vault_master_key";
 
+    private static final Logger LOGGER = Logger.getLogger(SeguridadUtil.class.getName());
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static SecretKeySpec masterKey;
 
     /**
-     * Obtiene o genera la clave maestra de 256 bits protegida en el almacén de
-     * preferencias del usuario del sistema operativo.
+     * Archivo donde se guarda la clave maestra. Se mantiene fuera de
+     * {@link Preferences} para que la clave no conviva con las credenciales
+     * cifradas en el mismo almacén (plist de macOS, registro de Windows o
+     * prefs.xml de Linux): una copia del almacén de preferencias ya no basta
+     * para descifrarlas. En sistemas POSIX se crea con permisos 0600.
+     */
+    private static File archivoClave() {
+        String dir = System.getProperty("bibliohouse.vault.dir",
+                System.getProperty("user.home") + File.separator + "BiblioHouse");
+        return new File(dir, ".vault.key");
+    }
+
+    /**
+     * Obtiene o genera la clave maestra de 256 bits. Se lee de un archivo
+     * propio con permisos restringidos; si existía en el almacén de
+     * preferencias (versiones anteriores) se migra a ese archivo y se elimina
+     * de las preferencias.
      *
      * @return Clave de 256 bits para AES.
      */
@@ -72,37 +96,99 @@ public class SeguridadUtil {
             return masterKey;
         }
 
-        Preferences prefs = Preferences.userNodeForPackage(SeguridadUtil.class);
-        String storedKey = prefs.get(PREF_KEY_MASTER, null);
+        File archivo = archivoClave();
+        byte[] keyBytes = leerClaveArchivo(archivo);
 
-        if (storedKey != null && !storedKey.trim().isEmpty()) {
-            try {
-                byte[] keyBytes = Base64.getDecoder().decode(storedKey.trim());
-                if (keyBytes.length == 32) { // 256 bits
-                    masterKey = new SecretKeySpec(keyBytes, KEY_ALGORITHM);
-                    return masterKey;
+        // Con bibliohouse.vault.dir (usado por los tests) el almacén queda
+        // aislado y no se toca la clave real guardada en Preferences.
+        boolean aislado = System.getProperty("bibliohouse.vault.dir") != null;
+        Preferences prefs = Preferences.userNodeForPackage(SeguridadUtil.class);
+        if (keyBytes == null && !aislado) {
+            // Migración desde versiones que guardaban la clave en Preferences
+            String storedKey = prefs.get(PREF_KEY_MASTER, null);
+            if (storedKey != null && !storedKey.trim().isEmpty()) {
+                try {
+                    byte[] antigua = Base64.getDecoder().decode(storedKey.trim());
+                    if (antigua.length == 32) {
+                        keyBytes = antigua;
+                    }
+                } catch (IllegalArgumentException ignored) {
+                    // Clave almacenada corrupta: se genera una nueva
                 }
-            } catch (IllegalArgumentException ignored) {
-                // Clave almacenada corrupta: se genera una nueva
             }
         }
 
-        // Generar nueva clave criptográfica de 256 bits. Aunque no se pueda
-        // persistir, se usa la aleatoria en memoria: es preferible tener que
-        // volver a introducir la contraseña en el próximo arranque a cifrar
-        // con una clave derivada de datos públicos (adivinable).
-        byte[] newKeyBytes = new byte[32];
-        SECURE_RANDOM.nextBytes(newKeyBytes);
-        prefs.put(PREF_KEY_MASTER, Base64.getEncoder().encodeToString(newKeyBytes));
-        try {
-            prefs.flush();
-        } catch (BackingStoreException e) {
-            java.util.logging.Logger.getLogger(SeguridadUtil.class.getName()).log(java.util.logging.Level.WARNING,
-                    "No se pudo persistir la clave maestra; las credenciales se pedirán de nuevo en el próximo arranque.", e);
+        boolean nueva = false;
+        if (keyBytes == null) {
+            // Aunque no se pueda persistir, se usa la aleatoria en memoria: es
+            // preferible volver a pedir la contraseña en el próximo arranque a
+            // cifrar con una clave derivada de datos públicos (adivinable).
+            keyBytes = new byte[32];
+            SECURE_RANDOM.nextBytes(keyBytes);
+            nueva = true;
         }
 
-        masterKey = new SecretKeySpec(newKeyBytes, KEY_ALGORITHM);
+        if (!archivo.isFile() && aislado) {
+            escribirClaveArchivo(archivo, keyBytes);
+        } else if (!archivo.isFile()) {
+            if (escribirClaveArchivo(archivo, keyBytes)) {
+                prefs.remove(PREF_KEY_MASTER);
+            } else if (nueva) {
+                // Último recurso: sin archivo, se conserva en Preferences para
+                // no perder las credenciales en cada arranque.
+                prefs.put(PREF_KEY_MASTER, Base64.getEncoder().encodeToString(keyBytes));
+            }
+            try {
+                prefs.flush();
+            } catch (BackingStoreException e) {
+                LOGGER.log(Level.WARNING, "No se pudieron actualizar las preferencias de seguridad.", e);
+            }
+        }
+
+        masterKey = new SecretKeySpec(keyBytes, KEY_ALGORITHM);
         return masterKey;
+    }
+
+    private static byte[] leerClaveArchivo(File archivo) {
+        if (!archivo.isFile() || archivo.length() > 1024) {
+            return null;
+        }
+        try {
+            byte[] bytes = Base64.getDecoder().decode(
+                    Files.readString(archivo.toPath(), StandardCharsets.US_ASCII).trim());
+            return bytes.length == 32 ? bytes : null;
+        } catch (IOException | IllegalArgumentException e) {
+            LOGGER.log(Level.WARNING, "Clave maestra ilegible; se generará una nueva.", e);
+            return null;
+        }
+    }
+
+    private static boolean escribirClaveArchivo(File archivo, byte[] keyBytes) {
+        try {
+            File dir = archivo.getParentFile();
+            if (dir != null && !dir.isDirectory() && !dir.mkdirs()) {
+                return false;
+            }
+            Path ruta = archivo.toPath();
+            boolean posix = FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
+            if (posix) {
+                Files.createFile(ruta, PosixFilePermissions.asFileAttribute(
+                        PosixFilePermissions.fromString("rw-------")));
+            } else {
+                Files.createFile(ruta);
+            }
+            Files.writeString(ruta, Base64.getEncoder().encodeToString(keyBytes), StandardCharsets.US_ASCII);
+            if (!posix) {
+                archivo.setReadable(false, false);
+                archivo.setReadable(true, true);
+                archivo.setWritable(false, false);
+                archivo.setWritable(true, true);
+            }
+            return true;
+        } catch (IOException | UnsupportedOperationException e) {
+            LOGGER.log(Level.WARNING, "No se pudo guardar la clave maestra en " + archivo, e);
+            return false;
+        }
     }
 
     /**
@@ -171,8 +257,7 @@ public class SeguridadUtil {
             return PREFIX_V2 + Base64.getEncoder().encodeToString(buffer.array());
         } catch (InvalidAlgorithmParameterException | InvalidKeyException | NoSuchAlgorithmException | BadPaddingException | IllegalBlockSizeException | NoSuchPaddingException e) {
             // Nunca devolver el texto en claro: el llamante lo guardaría tal cual
-            java.util.logging.Logger.getLogger(SeguridadUtil.class.getName())
-                    .log(java.util.logging.Level.SEVERE, "No se pudo cifrar el dato sensible; no se guardará.", e);
+            LOGGER.log(Level.SEVERE, "No se pudo cifrar el dato sensible; no se guardará.", e);
             return "";
         }
     }
@@ -184,8 +269,8 @@ public class SeguridadUtil {
      * completa y transparente.
      *
      * @param textoEncriptado Texto encriptado en Base64.
-     * @return Texto desencriptado, o el texto original si falla la
-     * autenticación o descifrado.
+     * @return Texto desencriptado; cadena vacía si un valor AES-256-GCM no
+     * supera la autenticación (manipulado o con otra clave).
      */
     public static String desencriptar(String textoEncriptado) {
         if (textoEncriptado == null || textoEncriptado.isEmpty()) {
@@ -199,7 +284,7 @@ public class SeguridadUtil {
                 byte[] decoded = Base64.getDecoder().decode(payload);
 
                 if (decoded.length < GCM_IV_LENGTH) {
-                    return textoEncriptado;
+                    return "";
                 }
 
                 byte[] iv = Arrays.copyOfRange(decoded, 0, GCM_IV_LENGTH);
@@ -212,7 +297,10 @@ public class SeguridadUtil {
                     return descifrarGcm(getFallbackKey(), iv, cipherBytes);
                 }
             } catch (IllegalArgumentException | InvalidAlgorithmParameterException | InvalidKeyException | NoSuchAlgorithmException | BadPaddingException | IllegalBlockSizeException | NoSuchPaddingException e) {
-                return textoEncriptado; // Fallback: devuelve texto original ante manipulación o error
+                // Falla en cerrado: un dato manipulado o cifrado con otra clave
+                // nunca se devuelve tal cual (se usaría como contraseña).
+                LOGGER.log(Level.WARNING, "No se pudo descifrar un dato sensible (manipulado o clave distinta).");
+                return "";
             }
         } else {
             // Formato legado AES-ECB para retrocompatibilidad
@@ -225,6 +313,56 @@ public class SeguridadUtil {
                 return textoEncriptado; // Fallback: devuelve el texto original
             }
         }
+    }
+
+    /**
+     * Indica si un valor cifrado usa un formato antiguo (AES-ECB legado o GCM
+     * con la clave derivada predecible) y conviene volver a cifrarlo.
+     *
+     * @param textoEncriptado Valor almacenado.
+     * @return true si debe re-cifrarse con la clave maestra actual.
+     */
+    public static boolean necesitaRecifrado(String textoEncriptado) {
+        if (textoEncriptado == null || textoEncriptado.isEmpty()) {
+            return false;
+        }
+        if (!textoEncriptado.startsWith(PREFIX_V2)) {
+            return true;
+        }
+        try {
+            byte[] decoded = Base64.getDecoder().decode(textoEncriptado.substring(PREFIX_V2.length()));
+            if (decoded.length < GCM_IV_LENGTH) {
+                return false;
+            }
+            descifrarGcm(getMasterKey(), Arrays.copyOfRange(decoded, 0, GCM_IV_LENGTH),
+                    Arrays.copyOfRange(decoded, GCM_IV_LENGTH, decoded.length));
+            return false;
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /**
+     * Lee y descifra un secreto guardado en un nodo de preferencias. Si estaba
+     * en un formato antiguo, lo vuelve a cifrar con AES-256-GCM y la clave
+     * maestra actual.
+     *
+     * @param prefs Nodo de preferencias.
+     * @param clave Nombre de la preferencia.
+     * @return Secreto en claro, o cadena vacía si no existe o no se pudo
+     * descifrar.
+     */
+    public static String leerSecreto(Preferences prefs, String clave) {
+        String guardado = prefs.get(clave, "");
+        String claro = desencriptar(guardado);
+        if (!claro.isEmpty() && necesitaRecifrado(guardado)) {
+            String recifrado = encriptar(claro);
+            if (!recifrado.isEmpty()) {
+                prefs.put(clave, recifrado);
+                LOGGER.log(Level.INFO, "Credencial migrada al formato de cifrado actual.");
+            }
+        }
+        return claro;
     }
 
     private static String descifrarGcm(SecretKeySpec clave, byte[] iv, byte[] cipherBytes)
