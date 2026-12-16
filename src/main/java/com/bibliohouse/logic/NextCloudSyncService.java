@@ -161,9 +161,11 @@ public class NextCloudSyncService {
         }
     }
 
-    private static String encodeUrlSegment(String segment) {
+    static String encodeUrlSegment(String segment) {
         try {
-            return new java.net.URI(null, null, segment, null).getRawPath();
+            // toASCIIString: además de espacios, '#' y '?', codifica en UTF-8
+            // los caracteres no ASCII (ñ, tildes), como exige RFC 3986
+            return new java.net.URI(null, null, segment, null).toASCIIString();
         } catch (URISyntaxException e) {
             return segment;
         }

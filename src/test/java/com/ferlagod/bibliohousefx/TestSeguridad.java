@@ -25,9 +25,8 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Pruebas de seguridad para validar el manejo de rutas en JsonManager. Verifica
- * que se rechacen entradas inválidas y documenta el comportamiento actual
- * frente a intentos de path traversal.
+ * Pruebas de seguridad para validar el manejo de rutas en JsonManager: rutas
+ * inválidas en el constructor e ids con path traversal en la biblioteca.
  *
  * @author ferlagod (Fernando Lago Dávila)
  * @version 2.3
@@ -38,15 +37,11 @@ class TestSeguridad {
     File tempDir;
 
     /**
-     * Prueba la validación básica de rutas en el constructor de JsonManager.
-     * Actualmente, solo verifica que se lancen excepciones para rutas nulas o
-     * vacías. Nota: No bloquea explícitamente intentos de path traversal (ej:
-     * "../../").
+     * El constructor de JsonManager rechaza rutas nulas o vacías.
      */
     @Test
     @Tag("security")
     void testPathTraversalInConstructor() {
-        // El código actual no bloquea path traversal, pero debería validar entradas nulas/vacías
         assertThrows(IllegalArgumentException.class,
                 () -> new JsonManager(null),
                 "Debería lanzar excepción si la ruta es nula");
@@ -55,5 +50,26 @@ class TestSeguridad {
                 () -> new JsonManager(""),
                 "Debería lanzar excepción si la ruta está vacía");
 
+    }
+
+    /**
+     * Un biblioteca.json (p. ej. recibido de NextCloud) con un id manipulado
+     * y una ruta de e-book absoluta no puede escapar de la carpeta del
+     * usuario.
+     */
+    @Test
+    @Tag("security")
+    void testBibliotecaConIdPathTraversalSeSanea() throws Exception {
+        File userDir = new File(tempDir, "u");
+        userDir.mkdirs();
+        java.nio.file.Files.writeString(new File(userDir, "biblioteca.json").toPath(),
+                "[{\"id\":\"../../../etc/x\",\"titulo\":\"T\",\"esDigital\":true,"
+                + "\"rutaArchivoDigital\":\"/Applications/Calculator.app\"}]");
+        JsonManager jm = new JsonManager(userDir.getAbsolutePath());
+        java.util.List<com.bibliohouse.logic.Libro> libros = jm.cargarLibros();
+        assertEquals(1, libros.size());
+        assertTrue(com.bibliohouse.utils.RutasSeguras.esIdValido(libros.get(0).getId()));
+        assertTrue(com.bibliohouse.utils.RutasSeguras.estaDentroDe(new File(userDir, "ebooks"),
+                new File(libros.get(0).getRutaArchivoDigital())));
     }
 }
