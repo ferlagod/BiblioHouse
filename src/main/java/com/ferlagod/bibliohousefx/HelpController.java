@@ -76,7 +76,42 @@ public class HelpController implements Initializable {
 
         if (resource != null) {
             WebEngine webEngine = webView.getEngine();
-            webEngine.load(resource.toExternalForm());
+            // El manual es HTML estático: sin JavaScript y sin salir a webs
+            // externas dentro del visor embebido.
+            webEngine.setJavaScriptEnabled(false);
+            webEngine.setCreatePopupHandler(config -> null);
+            final String urlManual = resource.toExternalForm();
+            webEngine.locationProperty().addListener((obs, anterior, nueva) -> {
+                if (nueva == null || nueva.isEmpty() || nueva.startsWith(urlManual)) {
+                    return;
+                }
+                javafx.application.Platform.runLater(() -> {
+                    webEngine.getLoadWorker().cancel();
+                    webEngine.load(urlManual);
+                });
+                if (nueva.startsWith("https://") || nueva.startsWith("http://")) {
+                    abrirEnNavegador(nueva);
+                }
+            });
+            webEngine.load(urlManual);
         }
+    }
+
+    /**
+     * Abre un enlace externo del manual en el navegador del sistema.
+     */
+    private void abrirEnNavegador(String url) {
+        Thread hilo = new Thread(() -> {
+            try {
+                if (java.awt.Desktop.isDesktopSupported()) {
+                    java.awt.Desktop.getDesktop().browse(java.net.URI.create(url));
+                }
+            } catch (java.io.IOException | RuntimeException e) {
+                java.util.logging.Logger.getLogger(HelpController.class.getName())
+                        .log(java.util.logging.Level.WARNING, "No se pudo abrir el enlace externo", e);
+            }
+        }, "abrir-enlace-manual");
+        hilo.setDaemon(true);
+        hilo.start();
     }
 }

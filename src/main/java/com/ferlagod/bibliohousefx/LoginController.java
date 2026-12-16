@@ -50,6 +50,11 @@ public class LoginController {
 
     private static final Logger LOGGER = Logger.getLogger(LoginController.class.getName());
 
+    /**
+     * Intentos fallidos por usuario durante esta ejecución de la aplicación.
+     */
+    private static final com.bibliohouse.logic.LimitadorIntentos LIMITADOR = new com.bibliohouse.logic.LimitadorIntentos();
+
     // --- ELEMENTOS DE LA UI ---
     @FXML
     private VBox cardLogin;
@@ -165,6 +170,16 @@ public class LoginController {
 
         File authFile = new File(userDir, AUTH_FILE_NAME);
 
+        // Retardo exponencial tras 5 intentos fallidos con el mismo usuario
+        long espera = LIMITADOR.esperaRestante(user, System.currentTimeMillis());
+        if (espera > 0) {
+            setError(lblLoginError, java.text.MessageFormat.format(
+                    LanguageManager.getString("ui.demasiados_intentos",
+                            "Demasiados intentos fallidos. Espera {0} s antes de volver a intentarlo."),
+                    (espera + 999) / 1000));
+            return;
+        }
+
         if (!userDir.exists() || !authFile.exists()) {
             setError(lblLoginError, LanguageManager.getString("ui.el_usuario_no_existe_crea_una", "El usuario no existe. Crea una cuenta primero."));
             return;
@@ -199,8 +214,10 @@ public class LoginController {
         verificacion.setOnSucceeded(e -> {
             cardLogin.setDisable(false);
             if (Boolean.TRUE.equals(verificacion.getValue())) {
+                LIMITADOR.registrarExito(user);
                 entrarALaApp(user, rutaUsuario);
             } else {
+                LIMITADOR.registrarFallo(user, System.currentTimeMillis());
                 setError(lblLoginError, LanguageManager.getString("ui.contrasena_incorrecta", "Contraseña incorrecta."));
                 txtLoginPass.clear();
                 txtLoginPass.requestFocus();
@@ -289,8 +306,11 @@ public class LoginController {
             Properties props = new Properties();
             props.setProperty("passwordHash", hash);
 
-            try (FileWriter writer = new FileWriter(authFile)) {
+            try (FileWriter writer = new FileWriter(authFile, java.nio.charset.StandardCharsets.UTF_8)) {
                 props.store(writer, "BiblioHouse User Auth");
+                // Solo el propietario de la cuenta del sistema puede leer el hash
+                com.bibliohouse.utils.RutasSeguras.restringirAlPropietario(authFile.toPath());
+                com.bibliohouse.utils.RutasSeguras.restringirAlPropietario(userDir.toPath());
             } catch (IOException e) {
                 setError(lblRegError, LanguageManager.getString("ui.error_al_guardar_el_usuario_en", "Error al guardar el usuario en disco."));
                 userDir.delete(); // Seguro porque aún no hay subdirectorios
@@ -332,9 +352,10 @@ public class LoginController {
             }
             String newHash = Autentificacion.hashPassword(plainPassword);
             props.setProperty("passwordHash", newHash);
-            try (FileWriter w = new FileWriter(authFile)) {
+            try (FileWriter w = new FileWriter(authFile, java.nio.charset.StandardCharsets.UTF_8)) {
                 props.store(w, "BiblioHouse User Auth");
             }
+            com.bibliohouse.utils.RutasSeguras.restringirAlPropietario(authFile.toPath());
             LOGGER.log(Level.INFO, "Hash de contraseña migrado a BCrypt correctamente.");
         } catch (IOException e) {
             // No crítico: el usuario puede seguir usando el hash SHA-256 hasta la próxima vez

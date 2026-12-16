@@ -17,9 +17,7 @@
  */
 package com.bibliohouse.logic;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,19 +43,29 @@ public class ImportadorCSV {
     public static List<Libro> importar(File archivo) {
         List<Libro> librosImportados = new ArrayList<>();
 
-        try (BufferedReader br = new BufferedReader(new FileReader(archivo))) {
-            String linea = br.readLine();
-            if (linea == null) {
+        try {
+            if (archivo == null || archivo.length() > MAX_BYTES_CSV) {
+                throw new IllegalArgumentException("El archivo CSV supera el tamaño máximo permitido (25 MB).");
+            }
+            String texto = java.nio.file.Files.readString(archivo.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+            if (texto.startsWith("\uFEFF")) {
+                texto = texto.substring(1); // BOM de Excel
+            }
+            if (texto.isBlank()) {
                 return librosImportados; // Archivo vacío
             }
-            // Detectar si usa comas o puntos y comas
-            String separador = linea.contains(";") ? ";" : ",";
+            // Detectar si usa comas o puntos y comas mirando la cabecera
+            int finCabecera = texto.indexOf('\n');
+            String primeraLinea = finCabecera >= 0 ? texto.substring(0, finCabecera) : texto;
+            char separador = primeraLinea.contains(";") ? ';' : ',';
 
-            // Expresión regular mágica que separa por comas (o ;) pero IGNORA las que están dentro de comillas
-            String regexSplit = separador + "(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)";
+            List<String[]> registros = parsearCsv(texto, separador);
+            if (registros.isEmpty()) {
+                return librosImportados;
+            }
 
             // Analizar cabeceras para saber dónde está cada cosa
-            String[] cabeceras = linea.split(regexSplit);
+            String[] cabeceras = registros.get(0);
             int idxTitulo = -1, idxAutor = -1, idxIsbn = -1, idxIsbn10 = -1, idxAnio = -1, idxEditorial = -1;
             int idxRating = -1, idxShelf = -1, idxResena = -1, idxEstanterias = -1;
 
@@ -126,13 +134,12 @@ public class ImportadorCSV {
                 throw new Exception("El archivo CSV debe contener al menos columnas de Título y Autor (o title y author_text).");
             }
 
-            // Leer los libros línea por línea
-            while ((linea = br.readLine()) != null) {
-                if (linea.trim().isEmpty()) {
+            // Leer los libros registro a registro
+            for (int r = 1; r < registros.size(); r++) {
+                String[] campos = registros.get(r);
+                if (campos.length == 1 && campos[0].isBlank()) {
                     continue;
                 }
-
-                String[] campos = linea.split(regexSplit, -1);
 
                 String titulo = limpiar(obtenerCampo(campos, idxTitulo));
                 String autor = limpiar(obtenerCampo(campos, idxAutor));
@@ -218,6 +225,65 @@ public class ImportadorCSV {
         }
 
         return librosImportados;
+    }
+
+    /**
+     * Tamaño máximo de un CSV importado (25 MB).
+     */
+    static final long MAX_BYTES_CSV = 25L * 1024 * 1024;
+
+    /**
+     * Analiza un CSV según RFC 4180 en una sola pasada (tiempo lineal): campos
+     * entre comillas con separadores, saltos de línea y comillas escapadas
+     * ({@code ""}) en su interior. Sustituye a una expresión regular con
+     * búsqueda anticipada que era cuadrática y podía congelar la aplicación
+     * con archivos con muchas comillas.
+     *
+     * @param texto Contenido del CSV.
+     * @param separador Separador de campos (',' o ';').
+     * @return Registros con sus campos ya sin comillas.
+     */
+    static List<String[]> parsearCsv(String texto, char separador) {
+        List<String[]> registros = new ArrayList<>();
+        List<String> campos = new ArrayList<>();
+        StringBuilder campo = new StringBuilder();
+        boolean entreComillas = false;
+        int n = texto.length();
+        for (int i = 0; i < n; i++) {
+            char c = texto.charAt(i);
+            if (entreComillas) {
+                if (c == '"') {
+                    if (i + 1 < n && texto.charAt(i + 1) == '"') {
+                        campo.append('"');
+                        i++;
+                    } else {
+                        entreComillas = false;
+                    }
+                } else {
+                    campo.append(c);
+                }
+            } else if (c == '"') {
+                entreComillas = true;
+            } else if (c == separador) {
+                campos.add(campo.toString());
+                campo.setLength(0);
+            } else if (c == '\n' || c == '\r') {
+                if (c == '\r' && i + 1 < n && texto.charAt(i + 1) == '\n') {
+                    i++;
+                }
+                campos.add(campo.toString());
+                campo.setLength(0);
+                registros.add(campos.toArray(new String[0]));
+                campos.clear();
+            } else {
+                campo.append(c);
+            }
+        }
+        if (campo.length() > 0 || !campos.isEmpty()) {
+            campos.add(campo.toString());
+            registros.add(campos.toArray(new String[0]));
+        }
+        return registros;
     }
 
     /**
