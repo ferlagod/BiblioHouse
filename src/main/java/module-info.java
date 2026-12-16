@@ -37,7 +37,6 @@ module com.ferlagod.bibliohousefx {
 
     // 3. Librerías externas
     requires com.google.gson;
-    requires java.base;
     requires org.apache.pdfbox;
     requires org.apache.pdfbox.io;
 
