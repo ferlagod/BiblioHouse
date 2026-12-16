@@ -1067,6 +1067,23 @@ public class ImageLoader {
     }
 
     /**
+     * Cancela lo que el ImageView estuviera cargando o animando (p. ej. al
+     * reutilizarse una celda vacía): detiene el skeleton infinito, descarta la
+     * carga pendiente para que no se aplique al terminar y quita la imagen.
+     * Debe llamarse en el hilo FX.
+     *
+     * @param target ImageView a liberar.
+     */
+    public static void cancelar(ImageView target) {
+        if (target == null) {
+            return;
+        }
+        detenerAnimaciones(target);
+        target.getProperties().remove(CLAVE_DESTINO);
+        target.setImage(null);
+    }
+
+    /**
      * Apaga el ejecutor de hilos utilizado para las tareas asíncronas de carga
      * de imágenes. Si el ejecutor ya está apagado, no realiza ninguna acción.
      * Este método debe llamarse al cerrar la aplicación para liberar recursos.

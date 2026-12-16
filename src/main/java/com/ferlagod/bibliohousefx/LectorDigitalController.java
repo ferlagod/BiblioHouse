@@ -181,7 +181,12 @@ public class LectorDigitalController {
             return;
         }
 
-        webViewLector.getEngine().getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
+        // Un único listener vivo: cada setLibro() añadía otro y, al cargar,
+        // se abrían a la vez el libro nuevo y todos los anteriores.
+        if (listenerCarga != null) {
+            webViewLector.getEngine().getLoadWorker().stateProperty().removeListener(listenerCarga);
+        }
+        listenerCarga = (obs, oldState, newState) -> {
             if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
                 JSObject window = (JSObject) webViewLector.getEngine().executeScript("window");
                 window.setMember("javaBridge", puente);
@@ -213,13 +218,15 @@ public class LectorDigitalController {
                     });
                 }
             }
-        });
+        };
+        webViewLector.getEngine().getLoadWorker().stateProperty().addListener(listenerCarga);
 
         protegerNavegacion(urlHTML.toExternalForm());
         webViewLector.getEngine().load(urlHTML.toExternalForm());
     }
 
     private boolean navegacionProtegida;
+    private javafx.beans.value.ChangeListener<javafx.concurrent.Worker.State> listenerCarga;
 
     /**
      * Impide que el contenido del EPUB abra ventanas emergentes o saque al

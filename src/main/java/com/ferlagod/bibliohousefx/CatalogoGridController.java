@@ -785,6 +785,9 @@ public class CatalogoGridController {
             protected void updateItem(String url, boolean empty) {
                 super.updateItem(url, empty);
                 if (empty) {
+                    // Detener el skeleton infinito y la carga pendiente: si no,
+                    // las celdas vacías seguían animándose en segundo plano
+                    ImageLoader.cancelar(imgView);
                     setGraphic(null);
                 } else {
                     ImageLoader.load(url, imgView, 28, 40);

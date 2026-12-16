@@ -82,7 +82,11 @@ public class CarnetGenerator {
             PDPage page = new PDPage(PDRectangle.A4);
             document.addPage(page);
 
-            PDPageContentStream contentStream = new PDPageContentStream(document, page);
+            // Se cierra siempre en el finally: un error a mitad (p. ej. un
+            // carácter no representable) dejaba el flujo abierto.
+            PDPageContentStream contentStream = null;
+            try {
+            contentStream = new PDPageContentStream(document, page);
 
             // Cargar el logo usando el InputStream para evitar fallos cuando se compile el .jar
             PDImageXObject logoBiblio = null;
@@ -186,6 +190,7 @@ public class CarnetGenerator {
 
                 if (row >= 4) {
                     contentStream.close();
+                    contentStream = null;
                     page = new PDPage(PDRectangle.A4);
                     document.addPage(page);
                     contentStream = new PDPageContentStream(document, page);
@@ -198,6 +203,12 @@ public class CarnetGenerator {
             }
 
             contentStream.close();
+            contentStream = null;
+            } finally {
+                if (contentStream != null) {
+                    contentStream.close();
+                }
+            }
             document.save(archivoSalida);
         }
     }

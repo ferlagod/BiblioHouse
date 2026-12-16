@@ -89,7 +89,7 @@ public class EstadisticasController {
 
         // 2. Autor más frecuente
         Map<String, Long> conteoAutores = libros.stream()
-                .collect(Collectors.groupingBy(Libro::getAutor, Collectors.counting()));
+                .collect(Collectors.groupingBy(EstadisticasController::autorDe, Collectors.counting()));
         String autorTop = conteoAutores.entrySet().stream()
                 .max(Map.Entry.comparingByValue())
                 .map(Map.Entry::getKey)
@@ -98,7 +98,7 @@ public class EstadisticasController {
 
         // 3. Género más frecuente (para el texto) y para el gráfico
         Map<String, Long> conteoGeneros = libros.stream()
-                .collect(Collectors.groupingBy(Libro::getGenero, Collectors.counting()));
+                .collect(Collectors.groupingBy(EstadisticasController::generoDe, Collectors.counting()));
         String generoTop = conteoGeneros.entrySet().stream()
                 .max(Map.Entry.comparingByValue())
                 .map(Map.Entry::getKey)
@@ -130,6 +130,25 @@ public class EstadisticasController {
     }
 
     /**
+     * Autor para agrupar; un libro sin autor no debe romper las estadísticas
+     * ({@code groupingBy} no admite claves nulas).
+     */
+    static String autorDe(Libro l) {
+        String a = l.getAutor();
+        return (a == null || a.isBlank())
+                ? LanguageManager.getString("book.author.default", "Autor Desconocido") : a.trim();
+    }
+
+    /**
+     * Género para agrupar, con valor por defecto si falta.
+     */
+    static String generoDe(Libro l) {
+        String g = l.getGenero();
+        return (g == null || g.isBlank())
+                ? LanguageManager.getString("stats.genero_desconocido", "Sin género") : g.trim();
+    }
+
+    /**
      * Calcula la tasa de lectura basada en libros leídos este año.
      *
      * @param libros Lista de libros para analizar.
@@ -142,12 +161,6 @@ public class EstadisticasController {
         int mesActual = LocalDate.now().getMonthValue();
         int anioActual = LocalDate.now().getYear();
 
-        // Contamos solo los que tienen fecha de finalización y el estado LEIDO
-        long totalLibrosTerminados = libros.stream()
-                .filter(libro -> libro.getEstadoLecturaEnum() == EstadoLectura.LEIDO
-                && libro.getFechaFinalizacion() != null)
-                .count();
-
         // Contamos los terminados ESTE AÑO
         leidosEsteAnio = (int) libros.stream()
                 .filter(libro -> libro.getEstadoLecturaEnum() == EstadoLectura.LEIDO
@@ -155,9 +168,10 @@ public class EstadisticasController {
                 .filter(libro -> libro.getFechaFinalizacion().getYear() == anioActual)
                 .count();
 
-        // CALCULAR TASA PROMEDIO: Total terminados / Meses transcurridos
-        double tasaCalculada = (totalLibrosTerminados > 0)
-                ? (double) totalLibrosTerminados / (double) mesActual
+        // Tasa promedio: terminados ESTE AÑO / meses transcurridos (antes se
+        // dividían los de todos los años, inflando la cifra)
+        double tasaCalculada = (leidosEsteAnio > 0)
+                ? (double) leidosEsteAnio / (double) mesActual
                 : 0.0;
 
         // ACTUALIZAR UI
@@ -182,7 +196,7 @@ public class EstadisticasController {
         graficoAutores.getData().clear();
 
         Map<String, Long> conteoAutores = libros.stream()
-                .collect(Collectors.groupingBy(Libro::getAutor, Collectors.counting()));
+                .collect(Collectors.groupingBy(EstadisticasController::autorDe, Collectors.counting()));
 
         // Ordenar por valor (frecuencia) de mayor a menor y tomar los 10 primeros
         List<Map.Entry<String, Long>> topAutores = conteoAutores.entrySet().stream()
@@ -215,7 +229,7 @@ public class EstadisticasController {
 
         // Agrupar por género y luego por estado de lectura canónico y localizado
         Map<String, Map<String, Long>> datos = libros.stream()
-                .collect(Collectors.groupingBy(Libro::getGenero,
+                .collect(Collectors.groupingBy(EstadisticasController::generoDe,
                         Collectors.groupingBy(l -> l.getEstadoLecturaEnum().getEtiqueta(), Collectors.counting())));
 
         // Identificar todos los estados únicos presentes

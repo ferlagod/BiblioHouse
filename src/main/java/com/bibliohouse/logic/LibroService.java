@@ -48,6 +48,28 @@ public class LibroService {
     }
 
     /**
+     * Clave para detectar duplicados: el ISBN limpio si es válido (10 o 13
+     * caracteres, con 'X' final en mayúscula) y, si no, título+autor. Antes un
+     * ISBN como "N/A" o "---" quedaba en "" y fusionaba libros distintos.
+     */
+    static String claveDuplicado(Libro l) {
+        String isbn = l.getIsbn();
+        if (isbn != null) {
+            String limpio = isbn.toUpperCase(java.util.Locale.ROOT).replaceAll("[^0-9X]", "");
+            if (limpio.matches("\\d{9}[\\dX]|\\d{13}")) {
+                return "isbn:" + limpio;
+            }
+        }
+        String titulo = l.getTitulo() == null ? "" : l.getTitulo().trim();
+        String autor = l.getAutor() == null ? "" : l.getAutor().trim();
+        if (titulo.isEmpty() && autor.isEmpty()) {
+            // Sin datos para compararlo: no se considera duplicado de nada
+            return "id:" + l.getId();
+        }
+        return ("ta:" + titulo + "|" + autor).toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /**
      * Busca libros duplicados en la biblioteca, fusiona su stock y elimina las
      * copias. Los duplicados se detectan por ISBN (si está disponible) o por
      * título y autor. El stock de los duplicados se suma al libro principal, y
@@ -62,12 +84,8 @@ public class LibroService {
         }
 
         // Agrupar libros por ISBN (si existe) o por título+autor
-        Map<String, List<Libro>> grupos = listaLibrosCompleta.stream().collect(Collectors.groupingBy(l -> {
-            if (l.getIsbn() != null && !l.getIsbn().isBlank()) {
-                return l.getIsbn().replaceAll("[^0-9X]", "");
-            }
-            return (l.getTitulo() + "|" + l.getAutor()).toLowerCase(java.util.Locale.ROOT).trim();
-        }));
+        Map<String, List<Libro>> grupos = listaLibrosCompleta.stream()
+                .collect(Collectors.groupingBy(LibroService::claveDuplicado));
 
         List<Libro> librosParaBorrar = new ArrayList<>();
         StringBuilder reporte = new StringBuilder("Análisis de duplicados:\n\n");
