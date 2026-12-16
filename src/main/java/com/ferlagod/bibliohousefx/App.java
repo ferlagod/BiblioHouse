@@ -409,8 +409,9 @@ public class App extends Application {
         // 1. Preparar el efecto Fade-In (arranque suave)
         root.setOpacity(0);
 
-        // 2. LEER Y APLICAR MAXIMIZADO ANTES DE MOSTRAR (Vital para Linux)
+        // 2. LEER Y APLICAR TAMAÑO, POSICIÓN Y MAXIMIZADO ANTES DE MOSTRAR (Vital para Linux)
         java.util.prefs.Preferences prefs = java.util.prefs.Preferences.userNodeForPackage(App.class);
+        GeometriaVentana.restaurarPrincipal(mainStage, prefs);
         boolean isMaximized = Boolean.parseBoolean(prefs.get("maximized", "true"));
         mainStage.setMaximized(isMaximized);
 

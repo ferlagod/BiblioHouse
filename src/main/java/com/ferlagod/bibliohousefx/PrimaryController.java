@@ -960,11 +960,9 @@ public class PrimaryController implements Initializable {
      * @param root Nodo raíz cargado del FXML.
      */
     public void setScene(Stage stage, Parent root) {
-        Scene scene = new Scene(root);
-        scene.getStylesheets().add(getClass().getResource("styles.css").toExternalForm());
-        App.registerScene(scene);
-        stage.setScene(scene);
+        stage.setScene(GeometriaVentana.crearEscena(root));
         stage.sizeToScene();
+        GeometriaVentana.ajustarAPantalla(stage);
     }
 
     /**
@@ -1640,10 +1638,9 @@ public class PrimaryController implements Initializable {
                 });
                 Stage stage = new Stage();
                 stage.setTitle(LanguageManager.getString("ui.lector", "Lector: ") + libro.getTitulo());
-                Scene readerScene = new Scene(root, 900, 700);
-                App.registerScene(readerScene);
-                stage.setScene(readerScene);
+                stage.setScene(GeometriaVentana.crearEscena(root, 900, 700));
                 stage.centerOnScreen();
+                GeometriaVentana.ajustarAPantalla(stage);
                 stage.initOwner(getWindow());
                 // setOnHidden cubre cualquier forma de cierre (también por
                 // código o a mitad de la carga), no solo el botón de la ventana
@@ -1761,8 +1758,8 @@ public class PrimaryController implements Initializable {
             setScene(stage, root);
             stage.initModality(Modality.WINDOW_MODAL);
             stage.initOwner(getWindow());
-            stage.setMinWidth(820);
-            stage.setMinHeight(720);
+            stage.setMinWidth(760);
+            stage.setMinHeight(560);
             stage.showAndWait();
         } catch (IOException e) {
             mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.no_se_pudo_abrir_la_ventana_3", "No se pudo abrir la ventana de exportación PDF.\n") + e.getMessage());
@@ -1788,8 +1785,8 @@ public class PrimaryController implements Initializable {
             setScene(stage, root);
             stage.initModality(Modality.WINDOW_MODAL);
             stage.initOwner(getWindow());
-            stage.setMinWidth(820);
-            stage.setMinHeight(720);
+            stage.setMinWidth(760);
+            stage.setMinHeight(560);
             stage.showAndWait();
         } catch (IOException e) {
             mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.no_se_pudo_abrir_la_ventana_4", "No se pudo abrir la ventana de exportación web.\n") + e.getMessage());
@@ -1825,8 +1822,9 @@ public class PrimaryController implements Initializable {
             Window win = getWindow();
             if (win instanceof Stage mainStage && preferencias != null) {
                 preferencias.put("maximized", String.valueOf(mainStage.isMaximized()));
-                java.util.prefs.Preferences.userNodeForPackage(App.class)
-                        .put("maximized", String.valueOf(mainStage.isMaximized()));
+                java.util.prefs.Preferences prefsVentana = java.util.prefs.Preferences.userNodeForPackage(App.class);
+                prefsVentana.put("maximized", String.valueOf(mainStage.isMaximized()));
+                GeometriaVentana.guardarPrincipal(mainStage, prefsVentana);
             }
             if (jsonManager != null && preferencias != null) {
                 jsonManager.guardarPreferencias(preferencias);

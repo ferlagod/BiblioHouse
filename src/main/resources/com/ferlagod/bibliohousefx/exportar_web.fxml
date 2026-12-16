@@ -7,6 +7,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.ColumnConstraints?>
@@ -25,60 +26,66 @@
     <Label style="-fx-font-size: 18px; -fx-font-weight: bold;" text="%web.export.title" />
     <Separator />
 
-    <!-- Nombre de la biblioteca y agrupación -->
-    <GridPane hgap="15.0" vgap="12.0">
-        <columnConstraints>
-            <ColumnConstraints hgrow="NEVER" minWidth="160.0" />
-            <ColumnConstraints hgrow="ALWAYS" />
-        </columnConstraints>
-        <Label text="%web.export.library_name" />
-        <TextField accessibleText="%web.export.library_name" fx:id="txtNombreBiblioteca" promptText="Mi Biblioteca" GridPane.columnIndex="1" />
+    <ScrollPane fitToWidth="true" styleClass="edge-to-edge" VBox.vgrow="ALWAYS">
+        <content>
+            <VBox spacing="20.0">
+                <!-- Nombre de la biblioteca y agrupación -->
+                <GridPane hgap="15.0" vgap="12.0">
+                    <columnConstraints>
+                        <ColumnConstraints hgrow="NEVER" minWidth="160.0" />
+                        <ColumnConstraints hgrow="ALWAYS" />
+                    </columnConstraints>
+                    <Label text="%web.export.library_name" />
+                    <TextField accessibleText="%web.export.library_name" fx:id="txtNombreBiblioteca" promptText="Mi Biblioteca" GridPane.columnIndex="1" />
 
-        <Label text="%web.export.group_by" GridPane.rowIndex="1" />
-        <ComboBox accessibleText="%web.export.group_by" fx:id="cmbAgrupacion" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-    </GridPane>
-    <Separator />
+                    <Label text="%web.export.group_by" GridPane.rowIndex="1" />
+                    <ComboBox accessibleText="%web.export.group_by" fx:id="cmbAgrupacion" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                </GridPane>
+                <Separator />
 
-    <!-- Filtros -->
-    <GridPane hgap="15.0" vgap="12.0">
-        <columnConstraints>
-            <ColumnConstraints hgrow="ALWAYS" />
-            <ColumnConstraints hgrow="ALWAYS" />
-        </columnConstraints>
-        <rowConstraints>
-            <RowConstraints />
-            <RowConstraints />
-            <RowConstraints vgrow="ALWAYS" />
-        </rowConstraints>
+                <!-- Filtros -->
+                <GridPane hgap="15.0" vgap="12.0">
+                    <columnConstraints>
+                        <ColumnConstraints hgrow="ALWAYS" />
+                        <ColumnConstraints hgrow="ALWAYS" />
+                    </columnConstraints>
+                    <rowConstraints>
+                        <RowConstraints />
+                        <RowConstraints />
+                        <RowConstraints vgrow="ALWAYS" />
+                    </rowConstraints>
 
-        <!-- Columna izquierda: Búsqueda + Autor + Estanterías -->
-        <VBox spacing="10.0">
-            <Label style="-fx-font-weight: bold;" text="%web.export.filter.search" />
-            <TextField accessibleText="%web.export.filter.search" fx:id="txtBuscar" promptText="%web.export.filter.search.placeholder" />
-            <Label style="-fx-font-weight: bold;" text="%web.export.filter.author" />
-            <TextField accessibleText="%web.export.filter.author" fx:id="txtAutor" promptText="%web.export.filter.author.placeholder" />
-            <HBox alignment="CENTER_LEFT" spacing="10.0">
-                <Label style="-fx-font-weight: bold;" text="%web.export.filter.year_from" />
-                <TextField accessibleText="%web.export.filter.year_from" fx:id="txtAnioDesde" prefWidth="80.0" />
-                <Label style="-fx-font-weight: bold;" text="%web.export.filter.year_to" />
-                <TextField accessibleText="%web.export.filter.year_to" fx:id="txtAnioHasta" prefWidth="80.0" />
-            </HBox>
-            <Label style="-fx-font-weight: bold;" text="%web.export.filter.status" />
-            <ComboBox accessibleText="%web.export.filter.status" fx:id="cmbEstadoLectura" maxWidth="1.7976931348623157E308" />
-        </VBox>
+                    <!-- Columna izquierda: Búsqueda + Autor + Estanterías -->
+                    <VBox spacing="10.0">
+                        <Label style="-fx-font-weight: bold;" text="%web.export.filter.search" />
+                        <TextField accessibleText="%web.export.filter.search" fx:id="txtBuscar" promptText="%web.export.filter.search.placeholder" />
+                        <Label style="-fx-font-weight: bold;" text="%web.export.filter.author" />
+                        <TextField accessibleText="%web.export.filter.author" fx:id="txtAutor" promptText="%web.export.filter.author.placeholder" />
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                            <Label style="-fx-font-weight: bold;" text="%web.export.filter.year_from" />
+                            <TextField accessibleText="%web.export.filter.year_from" fx:id="txtAnioDesde" prefWidth="80.0" />
+                            <Label style="-fx-font-weight: bold;" text="%web.export.filter.year_to" />
+                            <TextField accessibleText="%web.export.filter.year_to" fx:id="txtAnioHasta" prefWidth="80.0" />
+                        </HBox>
+                        <Label style="-fx-font-weight: bold;" text="%web.export.filter.status" />
+                        <ComboBox accessibleText="%web.export.filter.status" fx:id="cmbEstadoLectura" maxWidth="1.7976931348623157E308" />
+                    </VBox>
 
-        <!-- Columna derecha: Estanterías y Géneros -->
-        <VBox spacing="10.0" GridPane.columnIndex="1">
-            <HBox alignment="CENTER_LEFT" spacing="8.0">
-                <CheckBox fx:id="chkTodasEstanterias" onAction="#toggleTodasEstanterias" selected="true" text="%web.export.filter.all_shelves" />
-            </HBox>
-            <ListView fx:id="listaEstanterias" prefHeight="100.0" />
-            <HBox alignment="CENTER_LEFT" spacing="8.0">
-                <CheckBox fx:id="chkTodosGeneros" onAction="#toggleTodosGeneros" selected="true" text="%web.export.filter.all_genres" />
-            </HBox>
-            <ListView fx:id="listaGeneros" prefHeight="100.0" />
-        </VBox>
-    </GridPane>
+                    <!-- Columna derecha: Estanterías y Géneros -->
+                    <VBox spacing="10.0" GridPane.columnIndex="1">
+                        <HBox alignment="CENTER_LEFT" spacing="8.0">
+                            <CheckBox fx:id="chkTodasEstanterias" onAction="#toggleTodasEstanterias" selected="true" text="%web.export.filter.all_shelves" />
+                        </HBox>
+                        <ListView fx:id="listaEstanterias" prefHeight="100.0" />
+                        <HBox alignment="CENTER_LEFT" spacing="8.0">
+                            <CheckBox fx:id="chkTodosGeneros" onAction="#toggleTodosGeneros" selected="true" text="%web.export.filter.all_genres" />
+                        </HBox>
+                        <ListView fx:id="listaGeneros" prefHeight="100.0" />
+                    </VBox>
+                </GridPane>
+            </VBox>
+        </content>
+    </ScrollPane>
 
     <Separator />
 

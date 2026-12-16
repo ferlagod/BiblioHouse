@@ -76,6 +76,15 @@ class TestCargaVistas {
         cargar("panel_detalle.fxml");
     }
 
+    @Test
+    void dialogosYFormularios() throws Exception {
+        for (String fxml : new String[]{"editar_libro.fxml", "detalle_libro.fxml", "configuracion.fxml",
+            "exportar_pdf.fxml", "exportar_web.fxml", "gestion_socios.fxml", "login.fxml",
+            "tab_gestionar_libros.fxml", "tab_prestamos.fxml", "estadisticas.fxml"}) {
+            cargar(fxml);
+        }
+    }
+
     private static void cargar(String fxml) throws Exception {
         CountDownLatch fin = new CountDownLatch(1);
         AtomicReference<Throwable> error = new AtomicReference<>();

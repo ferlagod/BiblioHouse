@@ -6,6 +6,7 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.Tab?>
@@ -16,7 +17,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox minHeight="680.0" minWidth="710.0" prefHeight="680.0" prefWidth="710.0" spacing="10.0" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.ferlagod.bibliohousefx.ConfiguracionController">
+<VBox minHeight="480.0" minWidth="640.0" prefHeight="680.0" prefWidth="710.0" spacing="10.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.ferlagod.bibliohousefx.ConfiguracionController">
     <children>
         <Label styleClass="heading-text" text="%config.title" />
         <Separator />
@@ -25,150 +26,166 @@
             <tabs>
                 <Tab text="%config.tab.general">
                     <content>
-                        <VBox spacing="20.0" style="-fx-padding: 20;">
-                            <children>
-                                <VBox spacing="8.0">
-                                    <Label style="-fx-font-weight: bold;" text="%config.user.prefs" />
-                                    <CheckBox fx:id="chkConfirmarBorrado" selected="true" text="%config.confirm.delete" />
-                                    <CheckBox fx:id="chkAbrirMaximizada" text="%config.maximize" />
-                                    <HBox alignment="CENTER_LEFT" spacing="10.0">
-                                        <children>
-                                            <Label text="%config.loan.days" />
-                                            <javafx.scene.control.Spinner fx:id="spinnerDiasPrestamo" editable="true" prefWidth="80.0" />
-                                        </children>
-                                    </HBox>
+                        <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="edge-to-edge">
+                            <content>
+                                <VBox spacing="20.0" style="-fx-padding: 20;">
+                                    <children>
+                                        <VBox spacing="8.0">
+                                            <Label style="-fx-font-weight: bold;" text="%config.user.prefs" />
+                                            <CheckBox fx:id="chkConfirmarBorrado" selected="true" text="%config.confirm.delete" />
+                                            <CheckBox fx:id="chkAbrirMaximizada" text="%config.maximize" />
+                                            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                                <children>
+                                                    <Label text="%config.loan.days" />
+                                                    <javafx.scene.control.Spinner fx:id="spinnerDiasPrestamo" editable="true" prefWidth="80.0" />
+                                                </children>
+                                            </HBox>
+                                        </VBox>
+                                        <Separator />
+                                        <VBox spacing="10.0">
+                                            <Label style="-fx-font-weight: bold;" text="%config.appearance" />
+                                            <HBox alignment="CENTER_LEFT" spacing="15.0">
+                                                <children>
+                                                    <Label prefWidth="130.0" text="%config.language" />
+                                                    <ComboBox fx:id="comboIdioma" accessibleRole="COMBO_BOX" accessibleText="%config.language" prefWidth="250.0" />                                        
+                                                </children>
+                                            </HBox>
+                                            <HBox alignment="CENTER_LEFT" spacing="15.0">
+                                                <children>
+                                                    <Label prefWidth="130.0" text="%config.theme" />
+                                                    <ComboBox fx:id="comboTema" accessibleRole="COMBO_BOX" accessibleText="%config.theme" prefWidth="250.0" />                                        
+                                                </children>
+                                            </HBox>
+                                            <HBox alignment="CENTER_LEFT" spacing="15.0">
+                                                <children>
+                                                    <Label prefWidth="130.0" text="%config.density" />
+                                                    <ComboBox fx:id="comboDensidad" accessibleRole="COMBO_BOX" accessibleText="%config.density" prefWidth="250.0" />                                        
+                                                </children>
+                                            </HBox>
+                                        </VBox>
+                                        <Separator />
+                                        <VBox spacing="8.0">
+                                            <Label style="-fx-font-weight: bold;" text="%config.personalization" />
+                                            <Label text="%config.library.name" />
+                                            <TextField accessibleText="%config.library.name" fx:id="txtNombreBiblioteca" promptText="%config.library.name.placeholder" />
+                                        </VBox>
+                                    </children>
                                 </VBox>
-                                <Separator />
-                                <VBox spacing="10.0">
-                                    <Label style="-fx-font-weight: bold;" text="%config.appearance" />
-                                    <HBox alignment="CENTER_LEFT" spacing="15.0">
-                                        <children>
-                                            <Label prefWidth="130.0" text="%config.language" />
-                                            <ComboBox fx:id="comboIdioma" accessibleRole="COMBO_BOX" accessibleText="%config.language" prefWidth="250.0" />                                        
-                                        </children>
-                                    </HBox>
-                                    <HBox alignment="CENTER_LEFT" spacing="15.0">
-                                        <children>
-                                            <Label prefWidth="130.0" text="%config.theme" />
-                                            <ComboBox fx:id="comboTema" accessibleRole="COMBO_BOX" accessibleText="%config.theme" prefWidth="250.0" />                                        
-                                        </children>
-                                    </HBox>
-                                    <HBox alignment="CENTER_LEFT" spacing="15.0">
-                                        <children>
-                                            <Label prefWidth="130.0" text="%config.density" />
-                                            <ComboBox fx:id="comboDensidad" accessibleRole="COMBO_BOX" accessibleText="%config.density" prefWidth="250.0" />                                        
-                                        </children>
-                                    </HBox>
-                                </VBox>
-                                <Separator />
-                                <VBox spacing="8.0">
-                                    <Label style="-fx-font-weight: bold;" text="%config.personalization" />
-                                    <Label text="%config.library.name" />
-                                    <TextField accessibleText="%config.library.name" fx:id="txtNombreBiblioteca" promptText="%config.library.name.placeholder" />
-                                </VBox>
-                            </children>
-                        </VBox>
+                            </content>
+                        </ScrollPane>
                     </content>
                 </Tab>
           
                 <Tab text="%config.tab.data">
                     <content>
-                        <VBox spacing="20.0" style="-fx-padding: 20;">
-                            <children>
-                                <VBox spacing="5.0">
-                                    <Label style="-fx-font-weight: bold;" text="%config.file.location" />
-                                    <Label style="-fx-font-size: 11px; fx-text-fill: -color-fg-muted;" text="%config.db.path" />
-                                    <HBox spacing="10.0">
-                                        <children>
-                                            <TextField accessibleText="%config.db.path" fx:id="txtRutaDatos" editable="false" HBox.hgrow="ALWAYS" />
-                                            <Button onAction="#abrirCarpetaDatos" text="%config.open.folder" />
-                                        </children>
-                                    </HBox>
-                                    <Button maxWidth="Infinity" onAction="#exportarBackup" text="%config.backup.button" />
-                                </VBox>
-                    
-                                <Separator />
-                    
-                                <VBox spacing="10.0" style="-fx-border-color: -color-danger-emphasis; -fx-border-radius: 5; -fx-padding: 15;">
+                        <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="edge-to-edge">
+                            <content>
+                                <VBox spacing="20.0" style="-fx-padding: 20;">
                                     <children>
-                                        <Label style="-fx-font-weight: bold; -fx-text-fill: -color-danger-emphasis;" text="%config.danger.zone" />
-                                        <Label text="%config.danger.desc" wrapText="true" />
-                                        <HBox spacing="10.0">
+                                        <VBox spacing="5.0">
+                                            <Label style="-fx-font-weight: bold;" text="%config.file.location" />
+                                            <Label style="-fx-font-size: 11px; fx-text-fill: -color-fg-muted;" text="%config.db.path" />
+                                            <HBox spacing="10.0">
+                                                <children>
+                                                    <TextField accessibleText="%config.db.path" fx:id="txtRutaDatos" editable="false" HBox.hgrow="ALWAYS" />
+                                                    <Button onAction="#abrirCarpetaDatos" text="%config.open.folder" />
+                                                </children>
+                                            </HBox>
+                                            <Button maxWidth="Infinity" onAction="#exportarBackup" text="%config.backup.button" />
+                                        </VBox>
+                    
+                                        <Separator />
+                    
+                                        <VBox spacing="10.0" style="-fx-border-color: -color-danger-emphasis; -fx-border-radius: 5; -fx-padding: 15;">
                                             <children>
-                                                <Button onAction="#borrarTodosLosLibros" styleClass="danger-button" text="%config.delete.all" />
-                                                <Button onAction="#restaurarFabrica" text="%config.factory.reset" />
+                                                <Label style="-fx-font-weight: bold; -fx-text-fill: -color-danger-emphasis;" text="%config.danger.zone" />
+                                                <Label text="%config.danger.desc" wrapText="true" />
+                                                <HBox spacing="10.0">
+                                                    <children>
+                                                        <Button onAction="#borrarTodosLosLibros" styleClass="danger-button" text="%config.delete.all" />
+                                                        <Button onAction="#restaurarFabrica" text="%config.factory.reset" />
+                                                    </children>
+                                                </HBox>
                                             </children>
-                                        </HBox>
+                                        </VBox>
                                     </children>
                                 </VBox>
-                            </children>
-                        </VBox>
+                            </content>
+                        </ScrollPane>
                     </content>
                 </Tab>
           
                 <Tab text="%config.tab.sync">
                     <content>
-                        <VBox spacing="20.0" style="-fx-padding: 20;">
-                            <children>
-                                <VBox spacing="8.0">
-                                    <Label style="-fx-font-weight: bold; -fx-font-size: 14px;" text="%config.sync.nextcloud.title" />
-                                    <Label style="-fx-font-size: 11px; fx-text-fill: -color-fg-muted;" text="%config.sync.desc" wrapText="true" />
-                                </VBox>
-                                <Separator />
-                                <VBox spacing="8.0">
-                                    <Label text="%config.sync.url" />
-                                    <TextField accessibleText="%config.sync.url" fx:id="txtNextcloudUrl" promptText="https://tu-nextcloud.ejemplo.com" />
-                                    <Label text="%config.sync.user" />
-                                    <TextField accessibleText="%config.sync.user" fx:id="txtNextcloudUser" promptText="%config.sync.user.placeholder" />
-                                    <Label text="%config.sync.pass" />
-                                    <PasswordField accessibleText="%config.sync.pass" fx:id="txtNextcloudPass" promptText="%config.sync.pass.placeholder" />
-                                    <CheckBox fx:id="chkNextcloudDatosPersonales" selected="true" text="%config.sync.personal" wrapText="true" />
-                                </VBox>
-                                <Separator />
-                                <HBox spacing="10.0">
+                        <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="edge-to-edge">
+                            <content>
+                                <VBox spacing="20.0" style="-fx-padding: 20;">
                                     <children>
-                                        <Button maxWidth="Infinity" onAction="#probarConexionNextcloud" text="%config.sync.test" HBox.hgrow="ALWAYS" />
+                                        <VBox spacing="8.0">
+                                            <Label style="-fx-font-weight: bold; -fx-font-size: 14px;" text="%config.sync.nextcloud.title" />
+                                            <Label style="-fx-font-size: 11px; fx-text-fill: -color-fg-muted;" text="%config.sync.desc" wrapText="true" />
+                                        </VBox>
+                                        <Separator />
+                                        <VBox spacing="8.0">
+                                            <Label text="%config.sync.url" />
+                                            <TextField accessibleText="%config.sync.url" fx:id="txtNextcloudUrl" promptText="https://tu-nextcloud.ejemplo.com" />
+                                            <Label text="%config.sync.user" />
+                                            <TextField accessibleText="%config.sync.user" fx:id="txtNextcloudUser" promptText="%config.sync.user.placeholder" />
+                                            <Label text="%config.sync.pass" />
+                                            <PasswordField accessibleText="%config.sync.pass" fx:id="txtNextcloudPass" promptText="%config.sync.pass.placeholder" />
+                                            <CheckBox fx:id="chkNextcloudDatosPersonales" selected="true" text="%config.sync.personal" wrapText="true" />
+                                        </VBox>
+                                        <Separator />
+                                        <HBox spacing="10.0">
+                                            <children>
+                                                <Button maxWidth="Infinity" onAction="#probarConexionNextcloud" text="%config.sync.test" HBox.hgrow="ALWAYS" />
+                                            </children>
+                                        </HBox>
+                                        <HBox spacing="10.0">
+                                            <children>
+                                                <Button maxWidth="Infinity" onAction="#subirNextcloud" styleClass="accent" text="%config.sync.upload" HBox.hgrow="ALWAYS" />
+                                                <Button maxWidth="Infinity" onAction="#descargarNextcloud" text="%config.sync.download" HBox.hgrow="ALWAYS" />
+                                            </children>
+                                        </HBox>
+                                        <Label fx:id="lblNextcloudStatus" style="-fx-font-size: 12px;" text="" wrapText="true" />
                                     </children>
-                                </HBox>
-                                <HBox spacing="10.0">
-                                    <children>
-                                        <Button maxWidth="Infinity" onAction="#subirNextcloud" styleClass="accent" text="%config.sync.upload" HBox.hgrow="ALWAYS" />
-                                        <Button maxWidth="Infinity" onAction="#descargarNextcloud" text="%config.sync.download" HBox.hgrow="ALWAYS" />
-                                    </children>
-                                </HBox>
-                                <Label fx:id="lblNextcloudStatus" style="-fx-font-size: 12px;" text="" wrapText="true" />
-                            </children>
-                        </VBox>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
                     </content>
                 </Tab>
 
                 <Tab text="%config.tab.about">
                     <content>
-                        <VBox alignment="CENTER" spacing="10.0">
-                            <children>
-                                <ImageView fitHeight="100.0" fitWidth="100.0" pickOnBounds="true" preserveRatio="true">
-                                    <image>
-                                        <Image url="@../../../resources/LogoBiblioHouse.png" />
-                                    </image>
-                                </ImageView>
+                        <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="edge-to-edge">
+                            <content>
+                                <VBox alignment="CENTER" spacing="10.0">
+                                    <children>
+                                        <ImageView fitHeight="100.0" fitWidth="100.0" pickOnBounds="true" preserveRatio="true">
+                                            <image>
+                                                <Image url="@../../../resources/LogoBiblioHouse.png" />
+                                            </image>
+                                        </ImageView>
                       
-                                <Label style="-fx-font-size: 22px; -fx-font-weight: bold;" text="%about.title" />
-                                <Label text="%about.version_full" />
-                                <Label text="%config.about.desc" styleClass="text-muted" />
+                                        <Label style="-fx-font-size: 22px; -fx-font-weight: bold;" text="%about.title" />
+                                        <Label text="%about.version_full" />
+                                        <Label text="%config.about.desc" styleClass="text-muted" />
                       
-                                <Separator maxWidth="200.0" />
-                                <Label text="%config.about.copyright" />
+                                        <Separator maxWidth="200.0" />
+                                        <Label text="%config.about.copyright" />
                                 
-                                <VBox alignment="CENTER" spacing="10">
-                                    <Label style="-fx-font-size: 14px;" text="%config.apoyar" />
-                                    <Button onAction="#abrirLiberapay" style="-fx-background-color: #f6c915; -fx-text-fill: #1a171b; -fx-font-weight: bold; -fx-cursor: hand;" text="%about.liberapay">
-                                        <padding>
-                                            <Insets bottom="5" left="15" right="15" top="5" />
-                                        </padding>
-                                    </Button>
+                                        <VBox alignment="CENTER" spacing="10">
+                                            <Label style="-fx-font-size: 14px;" text="%config.apoyar" />
+                                            <Button onAction="#abrirLiberapay" style="-fx-background-color: #f6c915; -fx-text-fill: #1a171b; -fx-font-weight: bold; -fx-cursor: hand;" text="%about.liberapay">
+                                                <padding>
+                                                    <Insets bottom="5" left="15" right="15" top="5" />
+                                                </padding>
+                                            </Button>
+                                        </VBox>
+                                    </children>
                                 </VBox>
-                            </children>
-                        </VBox>
+                            </content>
+                        </ScrollPane>
                     </content>
                 </Tab>
             </tabs>

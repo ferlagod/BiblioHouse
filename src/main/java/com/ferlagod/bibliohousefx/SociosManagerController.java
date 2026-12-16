@@ -32,7 +32,6 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Modality;
@@ -156,7 +155,8 @@ public class SociosManagerController {
 
             Stage stage = new Stage();
             stage.setTitle(LanguageManager.getString("ui.editar_socio", "Editar Socio: ") + socioSeleccionado.getNombreCompleto());
-            stage.setScene(new Scene(root));
+            stage.setScene(GeometriaVentana.crearEscena(root));
+            GeometriaVentana.ajustarAPantalla(stage);
             stage.initModality(Modality.WINDOW_MODAL);
             stage.initOwner(tablaSocios.getScene().getWindow());
             stage.showAndWait();

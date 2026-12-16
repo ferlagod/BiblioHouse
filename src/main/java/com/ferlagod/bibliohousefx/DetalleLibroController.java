@@ -27,7 +27,6 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
@@ -425,7 +424,8 @@ public class DetalleLibroController {
 
             Stage stage = new Stage();
             stage.setTitle(LanguageManager.getString("detail.edit.title", "Editar: ") + libroActual.getTitulo());
-            stage.setScene(new Scene(root));
+            stage.setScene(GeometriaVentana.crearEscena(root));
+            GeometriaVentana.ajustarAPantalla(stage);
             stage.initModality(Modality.WINDOW_MODAL);
             stage.initOwner(lblTitulo.getScene().getWindow());
             stage.setMaximized(true);
@@ -559,7 +559,8 @@ public class DetalleLibroController {
 
                 Stage stage = new Stage();
                 stage.setTitle(LanguageManager.getString("detail.reader.title", "Lector: ") + libroActual.getTitulo());
-                stage.setScene(new Scene(root, 900, 700));
+                stage.setScene(GeometriaVentana.crearEscena(root, 900, 700));
+                GeometriaVentana.ajustarAPantalla(stage);
                 stage.centerOnScreen();
                 stage.initOwner(lblTitulo.getScene().getWindow());
                 stage.setOnHidden(e -> controller.cerrar());

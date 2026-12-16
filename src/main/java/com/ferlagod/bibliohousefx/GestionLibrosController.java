@@ -38,7 +38,6 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -207,7 +206,8 @@ public class GestionLibrosController {
 
             Stage stage = new Stage();
             stage.setTitle(LanguageManager.getString("ui.escaner_de_codigo_de_barras", "Escáner de Código de Barras"));
-            stage.setScene(new Scene(root));
+            stage.setScene(GeometriaVentana.crearEscena(root));
+            GeometriaVentana.ajustarAPantalla(stage);
             stage.initModality(Modality.APPLICATION_MODAL);
             stage.setOnShown(e -> escanerController.init());
             stage.setOnCloseRequest(e -> escanerController.shutdown());
@@ -338,7 +338,8 @@ public class GestionLibrosController {
 
             Stage stage = new Stage();
             stage.setTitle(LanguageManager.getString("ui.resultados_de_busqueda", "Resultados de Búsqueda"));
-            stage.setScene(new Scene(root));
+            stage.setScene(GeometriaVentana.crearEscena(root));
+            GeometriaVentana.ajustarAPantalla(stage);
             stage.initModality(Modality.APPLICATION_MODAL);
             stage.showAndWait();
 
@@ -550,7 +551,8 @@ public class GestionLibrosController {
 
             Stage stage = new Stage();
             stage.setTitle(LanguageManager.getString("ui.asignar_estanteria", "Asignar Estantería"));
-            stage.setScene(new Scene(root));
+            stage.setScene(GeometriaVentana.crearEscena(root));
+            GeometriaVentana.ajustarAPantalla(stage);
             stage.initModality(Modality.WINDOW_MODAL);
             stage.initOwner(vboxManual.getScene().getWindow());
             stage.showAndWait();
