@@ -106,7 +106,7 @@ public class SociosManagerController {
         itemImprimir.setOnAction(e -> imprimirCarnets(null));
 
         MenuItem itemEliminar = new MenuItem(LanguageManager.getString("ui.eliminar", "Eliminar"));
-        itemEliminar.setStyle("-fx-text-fill: red;");
+        itemEliminar.getStyleClass().add("danger-menu-item");
         itemEliminar.setOnAction(e -> eliminarSocio(null));
 
         contextMenu.getItems().addAll(itemPrestar, new SeparatorMenuItem(), itemEditar, new SeparatorMenuItem(), itemImprimir, new SeparatorMenuItem(), itemEliminar);

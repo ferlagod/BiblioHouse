@@ -76,13 +76,13 @@
                             </Button>
                         </HBox>
                     </HBox>
-                    <HBox fx:id="bannerPrestamos" managed="false" visible="false" mouseTransparent="true" alignment="CENTER_LEFT" spacing="15.0" style="-fx-background-color: #fff3e0; -fx-padding: 10 20; -fx-border-color: #ffb74d; -fx-border-width: 0 0 1 0;">
+                    <HBox fx:id="bannerPrestamos" managed="false" visible="false" mouseTransparent="true" alignment="CENTER_LEFT" spacing="15.0" styleClass="overdue-banner">
                         <FontIcon iconLiteral="fth-alert-triangle" iconSize="20" iconColor="#e65100" />
                         <VBox spacing="2.0" HBox.hgrow="ALWAYS">
-                            <Label text="%ui.prestamos_vencidos" style="-fx-font-weight: bold; -fx-text-fill: #e65100; -fx-font-size: 14px;" />
-                            <Label fx:id="lblTextoBannerPrestamos" text="%loan.banner.default" style="-fx-text-fill: #e65100;" />
+                            <Label text="%ui.prestamos_vencidos" styleClass="overdue-banner-title" />
+                            <Label fx:id="lblTextoBannerPrestamos" text="%loan.banner.default" styleClass="overdue-banner-text" />
                         </VBox>
-                        <Button text="%loan.banner.review" onAction="#irAPrestamos" style="-fx-background-color: #e65100; -fx-text-fill: white; -fx-font-weight: bold;" />
+                        <Button text="%loan.banner.review" onAction="#irAPrestamos" styleClass="overdue-banner-btn" />
                     </HBox>
                 </VBox>
             </top>

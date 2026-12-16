@@ -163,20 +163,15 @@ public class DetalleLibroController {
         // Estado de lectura desacoplado usando EstadoLectura
         EstadoLectura estadoLectura = libroActual.getEstadoLecturaEnum();
         lblEstadoLectura.setText(estadoLectura.getEtiqueta());
-        switch (estadoLectura) {
-            case LEIDO ->
-                lblEstadoLectura.setStyle(
-                        "-fx-background-color: #e6f4ea; -fx-text-fill: #1e8e3e; -fx-background-radius: 12; -fx-padding: 4 12 4 12; -fx-font-weight: bold;");
-            case LEYENDO ->
-                lblEstadoLectura.setStyle(
-                        "-fx-background-color: #fff3e0; -fx-text-fill: #e65100; -fx-background-radius: 12; -fx-padding: 4 12 4 12; -fx-font-weight: bold;");
-            case ABANDONADO ->
-                lblEstadoLectura.setStyle(
-                        "-fx-background-color: #f1f3f4; -fx-text-fill: #5f6368; -fx-background-radius: 12; -fx-padding: 4 12 4 12; -fx-font-weight: bold;");
-            case PENDIENTE ->
-                lblEstadoLectura.setStyle(
-                        "-fx-background-color: #fce8e6; -fx-text-fill: #c5221f; -fx-background-radius: 12; -fx-padding: 4 12 4 12; -fx-font-weight: bold;");
-        }
+        lblEstadoLectura.setStyle(null);
+        lblEstadoLectura.getStyleClass().removeAll(
+                "reading-badge", "reading-badge-read", "reading-badge-reading", "reading-badge-abandoned", "reading-badge-pending");
+        lblEstadoLectura.getStyleClass().addAll("reading-badge", switch (estadoLectura) {
+            case LEIDO -> "reading-badge-read";
+            case LEYENDO -> "reading-badge-reading";
+            case ABANDONADO -> "reading-badge-abandoned";
+            case PENDIENTE -> "reading-badge-pending";
+        });
         lblEstadoLectura.setVisible(true);
 
         // Calificación (convertida a estrellas)

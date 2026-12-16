@@ -857,7 +857,7 @@ public class CatalogoGridController {
                     ProgressBar pb = new ProgressBar(progress);
                     pb.setPrefWidth(65);
                     pb.setPrefHeight(6);
-                    pb.setStyle("-fx-accent: #f59e0b;");
+                    pb.getStyleClass().add("reading-progress");
                     int pct = (int) Math.round(progress * 100);
                     Label lbl = new Label(libro.getPaginaActual() + "/" + libro.getPaginasTotales() + " (" + pct + "%)");
                     lbl.setStyle("-fx-font-size: 10px; -fx-text-fill: -color-fg-muted;");
@@ -866,7 +866,7 @@ public class CatalogoGridController {
                     setGraphic(box);
                     setText(null);
                 } else if (libro.getPaginasTotales() > 0) {
-                    setText(libro.getPaginasTotales() + " págs.");
+                    setText(String.format(LanguageManager.getString("catalog.pages_short", "%d págs."), libro.getPaginasTotales()));
                     setGraphic(null);
                 } else {
                     setText("—");
@@ -893,7 +893,7 @@ public class CatalogoGridController {
                         sb.append("☆");
                     }
                     setText(sb.toString());
-                    setStyle("-fx-text-fill: #f59e0b; -fx-font-weight: bold;");
+                    setStyle("-fx-text-fill: -color-warning-fg; -fx-font-weight: bold;");
                 }
             }
         });

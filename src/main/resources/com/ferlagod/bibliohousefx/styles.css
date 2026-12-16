@@ -230,8 +230,8 @@
 }
 
 .detail-panel-pill-digital {
-    -fx-background-color: #e3f2fd;
-    -fx-text-fill: #1565c0;
+    -fx-background-color: -color-accent-subtle;
+    -fx-text-fill: -color-accent-fg;
 }
 
 .detail-panel-title {
@@ -316,11 +316,11 @@
 }
 
 .sync-btn-top.sync-success .ikonli-font-icon {
-    -fx-icon-color: #2e7d32;
+    -fx-icon-color: -color-success-fg;
 }
 
 .sync-btn-top.sync-error .ikonli-font-icon {
-    -fx-icon-color: #c62828;
+    -fx-icon-color: -color-danger-fg;
 }
 
 /* --- ESTADO VACÍO DEL CATÁLOGO --- */
@@ -832,4 +832,91 @@
     -fx-border-color: #c62828;
     -fx-text-fill: #c62828;
     -fx-background-color: rgba(198, 40, 40, 0.08);
+}
+/* --- COLORES SEMÁNTICOS (siguen el tema claro, oscuro y de alto contraste) --- */
+.overdue-banner {
+    -fx-background-color: -color-warning-subtle;
+    -fx-padding: 10 20;
+    -fx-border-color: -color-warning-emphasis;
+    -fx-border-width: 0 0 1 0;
+}
+
+.overdue-banner-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-text-fill: -color-warning-fg;
+}
+
+.overdue-banner-text {
+    -fx-text-fill: -color-warning-fg;
+}
+
+.overdue-banner-btn {
+    -fx-background-color: -color-warning-emphasis;
+    -fx-text-fill: -color-fg-on-emphasis;
+    -fx-font-weight: bold;
+}
+
+.badge-digital,
+.reading-badge {
+    -fx-background-radius: 12;
+    -fx-padding: 4 12 4 12;
+    -fx-font-weight: bold;
+}
+
+.badge-digital {
+    -fx-font-size: 11px;
+    -fx-background-color: -color-accent-subtle;
+    -fx-text-fill: -color-accent-fg;
+}
+
+.reading-badge-read {
+    -fx-background-color: -color-success-subtle;
+    -fx-text-fill: -color-success-fg;
+}
+
+.reading-badge-reading {
+    -fx-background-color: -color-warning-subtle;
+    -fx-text-fill: -color-warning-fg;
+}
+
+.reading-badge-abandoned {
+    -fx-background-color: -color-neutral-subtle;
+    -fx-text-fill: -color-fg-muted;
+}
+
+.reading-badge-pending {
+    -fx-background-color: -color-danger-subtle;
+    -fx-text-fill: -color-danger-fg;
+}
+
+.rating-stars {
+    -fx-text-fill: -color-warning-fg;
+    -fx-font-size: 18px;
+}
+
+.rating-stars-text {
+    -fx-text-fill: -color-warning-fg;
+}
+
+.reading-progress {
+    -fx-accent: -color-warning-emphasis;
+}
+
+.read-action-btn {
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-padding: 8 20;
+}
+
+.text-muted {
+    -fx-text-fill: -color-fg-muted;
+}
+
+.danger-menu-item > .label {
+    -fx-text-fill: -color-danger-fg;
+}
+
+.danger-menu-item:focused > .label {
+    -fx-text-fill: -color-fg-on-emphasis;
 }

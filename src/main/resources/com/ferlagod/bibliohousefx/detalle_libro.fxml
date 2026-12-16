@@ -29,7 +29,7 @@
                             </font>
                         </Label>
                         <Label fx:id="lblBadgeDigital" managed="false" visible="false"
-                               style="-fx-background-color: #e3f2fd; -fx-text-fill: #1565c0; -fx-background-radius: 12; -fx-padding: 4 12 4 12; -fx-font-weight: bold; -fx-font-size: 11px;"
+                               styleClass="badge-digital"
                                text="%shelf.digital" />
                     </children>
                 </VBox>
@@ -93,7 +93,7 @@
                         <HBox alignment="CENTER_LEFT" spacing="10.0">
                             <children>
                                 <Label style="-fx-font-weight: bold; -fx-text-fill: -color-fg-muted;" text="%book.rating" />
-                                <Label fx:id="lblEstrellas" style="-fx-text-fill: #fbbc04; -fx-font-size: 18px;" text="★★★★☆" />
+                                <Label fx:id="lblEstrellas" styleClass="rating-stars" text="★★★★☆" />
                             </children>
                             <VBox.margin>
                                 <Insets top="10.0" />
@@ -110,12 +110,12 @@
                                     <Region HBox.hgrow="ALWAYS" />
                                     <Label fx:id="lblPorcentajeProgreso" text="0%" style="-fx-text-fill: -color-fg-muted; -fx-font-weight: bold;" />
                                 </HBox>
-                                <javafx.scene.control.ProgressBar fx:id="progressBarLectura" progress="0.0" maxWidth="Infinity" prefHeight="10.0" style="-fx-accent: #ff9800;" />
+                                <javafx.scene.control.ProgressBar fx:id="progressBarLectura" progress="0.0" maxWidth="Infinity" prefHeight="10.0" styleClass="reading-progress" />
                                 <HBox alignment="CENTER_LEFT" spacing="10.0">
                                     <Label text="%book.page.label" />
                                     <javafx.scene.control.TextField fx:id="txtPaginaActual" prefWidth="60.0" />
                                     <Label fx:id="lblPaginasTotalesProgreso" text="de ?" style="-fx-text-fill: -color-fg-muted;" />
-                                    <Button text="%btn.update" onAction="#actualizarProgresoRapido" style="-fx-background-color: -color-accent-emphasis; -fx-text-fill: white;" />
+                                    <Button text="%btn.update" onAction="#actualizarProgresoRapido" styleClass="accent" />
                                 </HBox>
                             </children>
                         </VBox>
@@ -153,7 +153,7 @@
         <HBox alignment="CENTER_RIGHT" spacing="10.0">
             <children>
                 <Button fx:id="btnLeerDigital" managed="false" visible="false" onAction="#abrirArchivoDigital"
-                        style="-fx-font-weight: bold; -fx-background-color: #1565c0; -fx-text-fill: white; -fx-background-radius: 6; -fx-padding: 8 20;"
+                        styleClass="accent, read-action-btn"
                         text="%btn.read" />
                 <Button fx:id="btnConvertirDigital" managed="false" visible="false" onAction="#convertirFormato"
                         style="-fx-background-color: -color-bg-subtle; -fx-border-color: -color-border-default; -fx-background-radius: 6; -fx-border-radius: 6;"

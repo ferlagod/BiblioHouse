@@ -154,7 +154,7 @@
                       
                                 <Label style="-fx-font-size: 22px; -fx-font-weight: bold;" text="%about.title" />
                                 <Label text="%about.version_full" />
-                                <Label text="%config.about.desc" textFill="#888" />
+                                <Label text="%config.about.desc" styleClass="text-muted" />
                       
                                 <Separator maxWidth="200.0" />
                                 <Label text="%config.about.copyright" />
