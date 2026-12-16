@@ -2313,7 +2313,10 @@ public class CatalogoGridController {
                     scrollMisLibros.setVvalue(Math.max(0.0, Math.min(1.0, vValue)));
                 }
             }
-        } catch (Exception ignored) {
+        } catch (RuntimeException e) {
+            // Solo afecta al desplazamiento automático: no debe interrumpir
+            java.util.logging.Logger.getLogger(CatalogoGridController.class.getName())
+                    .log(java.util.logging.Level.FINE, "No se pudo desplazar hasta la tarjeta", e);
         }
     }
 

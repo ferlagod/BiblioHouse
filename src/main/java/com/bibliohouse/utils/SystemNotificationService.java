@@ -206,7 +206,8 @@ public class SystemNotificationService {
         if (trayIcon != null && SystemTray.isSupported()) {
             try {
                 SystemTray.getSystemTray().remove(trayIcon);
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                LOGGER.log(Level.FINE, "No se pudo retirar el icono de la bandeja: {0}", e.getMessage());
             }
             trayIcon = null;
         }

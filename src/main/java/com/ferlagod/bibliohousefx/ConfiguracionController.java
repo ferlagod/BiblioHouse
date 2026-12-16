@@ -231,6 +231,11 @@ public class ConfiguracionController {
                             // Reemplazar contenido (manteniendo tamaño y posición)
                             settingsStage.getScene().setRoot(newConfigRoot);
                         } catch (IOException e) {
+                            LOGGER.log(Level.SEVERE, "No se pudo recargar la configuración tras cambiar el idioma", e);
+                            Alert alerta = new Alert(Alert.AlertType.ERROR,
+                                    LanguageManager.getString("ui.no_se_pudo_abrir_la_configuracion", "No se pudo abrir la configuración."));
+                            alerta.setHeaderText(null);
+                            alerta.show();
                         }
                     }
                 });

@@ -180,7 +180,10 @@ public class BusquedaSagas {
             return resultados.stream()
                     .filter(l -> l.getSerie() != null && !l.getSerie().isEmpty())
                     .findFirst().orElse(null);
-        } catch (InterruptedException | ExecutionException e) {
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (ExecutionException e) {
             return null;
         }
     }

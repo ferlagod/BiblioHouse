@@ -1514,7 +1514,8 @@ public class PrimaryController implements Initializable {
             notificar(String.format(LanguageManager.getString("bulk.labels_done", "PDF con %d etiquetas generado."), fisicos.size()));
             try {
                 com.bibliohouse.utils.AbrirExterno.abrir(file);
-            } catch (IOException ignored) {
+            } catch (IOException e) {
+                LOGGER.log(Level.WARNING, "No se pudo abrir el PDF generado: {0}", e.getMessage());
             }
         } catch (Exception e) {
             mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.hubo_un_problema_al_generar_la", "Hubo un problema al generar la etiqueta: ") + e.getMessage());
@@ -1547,7 +1548,8 @@ public class PrimaryController implements Initializable {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle(LanguageManager.getString("ui.guardar_etiqueta_pdf", "Guardar Etiqueta PDF"));
         fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Archivo PDF", "*.pdf"));
-        fileChooser.setInitialFileName("Etiqueta_" + libro.getTitulo().replaceAll("[^a-zA-Z0-9]", "_") + ".pdf");
+        String tituloArchivo = libro.getTitulo() == null || libro.getTitulo().isBlank() ? "libro" : libro.getTitulo();
+        fileChooser.setInitialFileName("Etiqueta_" + tituloArchivo.replaceAll("[^a-zA-Z0-9]", "_") + ".pdf");
 
         File file = fileChooser.showSaveDialog(getWindow());
         if (file != null) {
@@ -1556,7 +1558,8 @@ public class PrimaryController implements Initializable {
                 notificar(LanguageManager.getString("ui.pdf_con_etiqueta_generado_con_exito", "PDF con etiqueta generado con éxito."));
                 try {
                     com.bibliohouse.utils.AbrirExterno.abrir(file);
-                } catch (IOException ignored) {
+                } catch (IOException e) {
+                    LOGGER.log(Level.WARNING, "No se pudo abrir el PDF generado: {0}", e.getMessage());
                 }
             } catch (Exception e) {
                 mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.hubo_un_problema_al_generar_la", "Hubo un problema al generar la etiqueta: ") + e.getMessage());
@@ -1609,9 +1612,12 @@ public class PrimaryController implements Initializable {
                 });
                 stage.show();
             } catch (IOException ex) {
+                LOGGER.log(Level.WARNING, "No se pudo abrir el lector integrado; se usa la aplicación del sistema", ex);
                 try {
                     com.bibliohouse.utils.AbrirExterno.abrirArchivoDigital(archivo);
-                } catch (IOException ignored) {
+                } catch (IOException e2) {
+                    LOGGER.log(Level.WARNING, "Tampoco se pudo abrir con la aplicación del sistema", e2);
+                    mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.no_se_pudo_abrir_el_archivo", "No se pudo abrir el archivo digital."));
                 }
             }
         } else {
