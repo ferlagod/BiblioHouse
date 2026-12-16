@@ -20,7 +20,6 @@ package com.ferlagod.bibliohousefx;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
-import javafx.animation.SequentialTransition;
 import javafx.animation.TranslateTransition;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -63,30 +62,50 @@ public class SplashController implements Initializable {
         logoContainer.setTranslateY(40.0);
 
         // Animación de rebote y aparición del logo
-        TranslateTransition translateLogo = new TranslateTransition(Duration.millis(1200), logoContainer);
+        // Animación breve que corre en paralelo a la carga real (antes había
+        // ~3 s de animaciones fijas antes incluso de empezar a cargar)
+        TranslateTransition translateLogo = new TranslateTransition(Duration.millis(450), logoContainer);
         translateLogo.setFromY(40.0);
         translateLogo.setToY(0.0);
         translateLogo.setInterpolator(Interpolator.SPLINE(0.25, 0.1, 0.25, 1.0));
 
-        FadeTransition fadeLogo = new FadeTransition(Duration.millis(800), logoContainer);
+        FadeTransition fadeLogo = new FadeTransition(Duration.millis(350), logoContainer);
         fadeLogo.setFromValue(0.0);
         fadeLogo.setToValue(1.0);
 
         ParallelTransition logoAnim = new ParallelTransition(translateLogo, fadeLogo);
 
         // Animación de aparición de los textos
-        FadeTransition fadeText = new FadeTransition(Duration.millis(800), textContainer);
+        FadeTransition fadeText = new FadeTransition(Duration.millis(300), textContainer);
         fadeText.setFromValue(0.0);
         fadeText.setToValue(1.0);
-        fadeText.setDelay(Duration.millis(400));
+        fadeText.setDelay(Duration.millis(150));
 
-        SequentialTransition masterAnim = new SequentialTransition(logoAnim, fadeText);
-        masterAnim.setOnFinished(e -> startLoadingTask());
+        ParallelTransition masterAnim = new ParallelTransition(logoAnim, fadeText);
+        masterAnim.setOnFinished(e -> {
+            animacionTerminada = true;
+            continuarSiListo();
+        });
+        masterAnim.play();
+        startLoadingTask();
+    }
 
-        // Iniciar animaciones con retraso inicial (PauseTransition es FX-safe y no deja hilos huérfanos)
-        javafx.animation.PauseTransition startDelay = new javafx.animation.PauseTransition(Duration.millis(200));
-        startDelay.setOnFinished(ev -> masterAnim.play());
-        startDelay.play();
+    private boolean animacionTerminada;
+    private boolean cargaTerminada;
+
+    /**
+     * Pasa a la pantalla de inicio en cuanto terminan la carga real y la
+     * animación de entrada (lo que ocurra más tarde).
+     */
+    private void continuarSiListo() {
+        if (!animacionTerminada || !cargaTerminada) {
+            return;
+        }
+        FadeTransition fadeOut = new FadeTransition(Duration.millis(250), logoContainer.getParent());
+        fadeOut.setFromValue(1.0);
+        fadeOut.setToValue(0.0);
+        fadeOut.setOnFinished(ev -> App.getApp().loadWelcome());
+        fadeOut.play();
     }
 
     /**
@@ -127,8 +146,6 @@ public class SplashController implements Initializable {
 
                 updateProgress(100, 100);
                 updateMessage("Listo");
-                // Pequeña pausa para que el usuario vea "Listo" antes de la transición
-                Thread.sleep(150);
                 return null;
             }
         };
@@ -137,12 +154,8 @@ public class SplashController implements Initializable {
         lblStatus.textProperty().bind(task.messageProperty());
 
         task.setOnSucceeded(e -> {
-            // Animación de salida antes de cambiar a la ventana principal
-            FadeTransition fadeOut = new FadeTransition(Duration.millis(400), logoContainer.getParent());
-            fadeOut.setFromValue(1.0);
-            fadeOut.setToValue(0.0);
-            fadeOut.setOnFinished(ev -> App.getApp().loadWelcome());
-            fadeOut.play();
+            cargaTerminada = true;
+            continuarSiListo();
         });
 
         // Sin esto, un fallo (p. ej. sin permisos en la carpeta de datos)
