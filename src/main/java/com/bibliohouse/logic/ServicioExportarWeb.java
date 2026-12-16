@@ -748,7 +748,7 @@ public class ServicioExportarWeb {
               });
 
               function filterBooks() {
-                const query = input.value.trim().toLowerCase(java.util.Locale.ROOT);
+                const query = input.value.trim().toLowerCase();
                 let visibleCount = 0;
 
                 cards.forEach(function(card) {
