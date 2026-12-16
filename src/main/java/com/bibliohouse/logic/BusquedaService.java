@@ -53,8 +53,96 @@ public class BusquedaService {
             unidos.addAll(f1.join());
             unidos.addAll(f2.join());
             unidos.addAll(f3.join());
-            return unidos;
+            return fusionarResultados(unidos);
         });
+    }
+
+    /**
+     * Fusiona los resultados de varias fuentes que corresponden al mismo libro
+     * (mismo ISBN, en su forma de 10 o 13 dígitos): se conserva el primero y
+     * se completan sus campos vacíos (portada, páginas, editorial...) con los
+     * de los demás. Los resultados sin ISBN válido se mantienen tal cual.
+     *
+     * @param resultados Resultados concatenados de todas las fuentes.
+     * @return Lista sin duplicados, en el orden de primera aparición.
+     */
+    public static List<Libro> fusionarResultados(List<Libro> resultados) {
+        java.util.Map<String, Libro> porIsbn = new java.util.LinkedHashMap<>();
+        List<Libro> salida = new ArrayList<>();
+        for (Libro l : resultados) {
+            if (l == null) {
+                continue;
+            }
+            String clave = isbn13(l.getIsbn());
+            if (clave == null) {
+                salida.add(l);
+                continue;
+            }
+            Libro existente = porIsbn.get(clave);
+            if (existente == null) {
+                porIsbn.put(clave, l);
+                salida.add(l);
+            } else {
+                completar(existente, l);
+            }
+        }
+        return salida;
+    }
+
+    private static boolean vacio(String s) {
+        return s == null || s.isBlank();
+    }
+
+    private static void completar(Libro destino, Libro otro) {
+        if (vacio(destino.getTitulo())) {
+            destino.setTitulo(otro.getTitulo());
+        }
+        if (vacio(destino.getAutor())) {
+            destino.setAutor(otro.getAutor());
+        }
+        if (vacio(destino.getEditorial())) {
+            destino.setEditorial(otro.getEditorial());
+        }
+        if (vacio(destino.getAño())) {
+            destino.setAño(otro.getAño());
+        }
+        if (vacio(destino.getGenero())) {
+            destino.setGenero(otro.getGenero());
+        }
+        if ((vacio(destino.getPortadaURL()) || destino.getPortadaURL().contains("default_cover"))
+                && !vacio(otro.getPortadaURL()) && !otro.getPortadaURL().contains("default_cover")) {
+            destino.setPortadaURL(otro.getPortadaURL());
+        }
+        if (destino.getPaginasTotales() <= 0 && otro.getPaginasTotales() > 0) {
+            destino.setPaginasTotales(otro.getPaginasTotales());
+        }
+        if (vacio(destino.getSerie()) && !vacio(otro.getSerie())) {
+            destino.setSerie(otro.getSerie());
+            destino.setOrdenEnSerie(otro.getOrdenEnSerie());
+        }
+    }
+
+    /**
+     * Normaliza un ISBN a su forma de 13 dígitos para comparar, o
+     * {@code null} si no es un ISBN-10/13 con formato válido.
+     */
+    public static String isbn13(String isbn) {
+        if (isbn == null) {
+            return null;
+        }
+        String limpio = isbn.toUpperCase(java.util.Locale.ROOT).replaceAll("[^0-9X]", "");
+        if (limpio.matches("\\d{13}")) {
+            return limpio;
+        }
+        if (!limpio.matches("\\d{9}[\\dX]")) {
+            return null;
+        }
+        String base = "978" + limpio.substring(0, 9);
+        int suma = 0;
+        for (int i = 0; i < 12; i++) {
+            suma += (base.charAt(i) - '0') * (i % 2 == 0 ? 1 : 3);
+        }
+        return base + ((10 - suma % 10) % 10);
     }
 
     private static final java.net.http.HttpClient HTTP_CLIENT = java.net.http.HttpClient.newBuilder()

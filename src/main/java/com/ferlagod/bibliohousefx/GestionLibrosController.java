@@ -188,13 +188,20 @@ public class GestionLibrosController {
 
             EscanerController escanerController = loader.getController();
             escanerController.setListener(isbns -> {
-                if (isbns != null && !isbns.isEmpty()) {
-                    String ultimoIsbn = isbns.get(isbns.size() - 1);
+                if (isbns == null || isbns.isEmpty()) {
+                    return;
+                }
+                if (isbns.size() == 1) {
+                    String isbn = isbns.get(0);
                     Platform.runLater(() -> {
-                        txtIsbn.setText(ultimoIsbn);
-                        txtBusquedaOpenLibrary.setText(ultimoIsbn);
+                        txtIsbn.setText(isbn);
+                        txtBusquedaOpenLibrary.setText(isbn);
                         buscarLibroOpenLibrary(null);
                     });
+                } else {
+                    // Lote: antes solo se usaba el último y el resto se perdía
+                    List<String> lote = new ArrayList<>(isbns);
+                    Platform.runLater(() -> importarLoteIsbns(lote));
                 }
             });
 
@@ -209,6 +216,108 @@ public class GestionLibrosController {
             LOGGER.log(Level.SEVERE, "Error abriendo escáner", e);
             mostrarAlerta(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.no_se_pudo_abrir_el_escaner", "No se pudo abrir el escáner: ") + e.getMessage());
         }
+    }
+
+    /**
+     * Busca y añade a la biblioteca todos los ISBN escaneados en un lote. Los
+     * que ya están en la biblioteca se omiten y se informa de los que no dan
+     * resultados.
+     *
+     * @param isbns ISBN escaneados (pueden repetirse).
+     */
+    void importarLoteIsbns(List<String> isbns) {
+        java.util.LinkedHashMap<String, String> unicos = new java.util.LinkedHashMap<>();
+        for (String isbn : isbns) {
+            String clave = BusquedaService.isbn13(isbn);
+            unicos.putIfAbsent(clave != null ? clave : isbn.trim(), isbn.trim());
+        }
+        Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmar.setTitle(LanguageManager.getString("scanner.batch.title", "Importación por lote"));
+        confirmar.setHeaderText(null);
+        confirmar.setContentText(String.format(LanguageManager.getString("scanner.batch.confirm",
+                "Se han escaneado %d ISBN. ¿Buscar sus datos y añadirlos todos a la biblioteca?"), unicos.size()));
+        if (confirmar.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            return;
+        }
+
+        java.util.Set<String> enBiblioteca = new java.util.HashSet<>();
+        if (listaLibrosCompleta != null) {
+            for (Libro l : listaLibrosCompleta) {
+                String clave = BusquedaService.isbn13(l.getIsbn());
+                if (clave != null) {
+                    enBiblioteca.add(clave);
+                }
+            }
+        }
+        List<String> pendientes = new ArrayList<>(unicos.values());
+        final String rutaUsuarioCopia = this.rutaUsuario;
+        com.bibliohouse.utils.Hilos.ejecutar(() -> {
+            List<Libro> encontrados = new ArrayList<>();
+            List<String> sinResultados = new ArrayList<>();
+            int yaEstaban = 0;
+            for (int i = 0; i < pendientes.size(); i++) {
+                String isbn = pendientes.get(i);
+                String clave = BusquedaService.isbn13(isbn);
+                if (clave != null && enBiblioteca.contains(clave)) {
+                    yaEstaban++;
+                    continue;
+                }
+                final int n = i + 1;
+                Platform.runLater(() -> AppEventBus.getInstance().publish(new AppEventBus.StatusMessageEvent(
+                        String.format(LanguageManager.getString("scanner.batch.progress", "Buscando libro %d de %d..."), n, pendientes.size()))));
+                Libro elegido = null;
+                try {
+                    List<Libro> res = busquedaService.ejecutarBusquedaGlobalAsync(isbn).get(40, java.util.concurrent.TimeUnit.SECONDS);
+                    for (Libro r : res) {
+                        if (clave != null && clave.equals(BusquedaService.isbn13(r.getIsbn()))) {
+                            elegido = r;
+                            break;
+                        }
+                    }
+                    if (elegido == null && !res.isEmpty()) {
+                        elegido = res.get(0);
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+                    LOGGER.log(Level.WARNING, "Fallo buscando el ISBN del lote: {0}", e.getMessage());
+                }
+                if (elegido == null) {
+                    sinResultados.add(isbn);
+                    continue;
+                }
+                if (elegido.getIsbn() == null || elegido.getIsbn().isBlank()) {
+                    elegido.setIsbn(isbn);
+                }
+                elegido.setPoseido(true);
+                if (elegido.getCantidad() < 1) {
+                    elegido.setCantidad(1);
+                }
+                String portadaLocal = ImageLoader.hacerPortadaLocalOffline(elegido.getPortadaURL(), elegido.getId(), rutaUsuarioCopia);
+                elegido.setPortadaURL(portadaLocal);
+                if (clave != null) {
+                    enBiblioteca.add(clave);
+                }
+                encontrados.add(elegido);
+            }
+            final int repetidos = yaEstaban;
+            Platform.runLater(() -> {
+                if (!encontrados.isEmpty() && listaLibrosCompleta != null) {
+                    listaLibrosCompleta.addAll(encontrados);
+                    AppEventBus.getInstance().publish(new AppEventBus.LibroModificadoEvent(null, true));
+                }
+                String resumen = String.format(LanguageManager.getString("scanner.batch.result",
+                        "Añadidos: %d · Ya estaban en la biblioteca: %d · Sin resultados: %d"),
+                        encontrados.size(), repetidos, sinResultados.size());
+                if (!sinResultados.isEmpty()) {
+                    resumen += "\n\n" + String.format(LanguageManager.getString("scanner.batch.not_found", "No se encontraron datos para: %s"),
+                            String.join(", ", sinResultados));
+                }
+                AppEventBus.getInstance().publish(new AppEventBus.StatusMessageEvent(resumen.split("\n")[0]));
+                mostrarAlerta(LanguageManager.getString("scanner.batch.title", "Importación por lote"), resumen);
+            });
+        });
     }
 
     /**
