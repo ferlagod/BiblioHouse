@@ -288,7 +288,7 @@ public class CatalogoGridController {
         configurarIconos();
         if (scrollMisLibros != null) {
             scrollMisLibros.vvalueProperty().addListener((obs, antes, ahora) -> {
-                if (modoContinuo && ahora.doubleValue() >= 0.9 && cargarMasContinuo()) {
+                if (cargaProgresiva() && ahora.doubleValue() >= 0.9 && cargarMasContinuo()) {
                     rellenarSiCabe();
                 }
             });
@@ -703,11 +703,11 @@ public class CatalogoGridController {
         // En modo continuo no hay páginas: se ocultan los botones de navegación
         for (Button b : new Button[]{btnPrimeraPagina, btnAnterior, btnSiguiente, btnUltima}) {
             if (b != null) {
-                b.setVisible(!modoContinuo);
-                b.setManaged(!modoContinuo);
+                b.setVisible(!cargaProgresiva());
+                b.setManaged(!cargaProgresiva());
             }
         }
-        if (modoContinuo && total > 0) {
+        if (cargaProgresiva() && total > 0) {
             if (lblInfoPaginacion != null) {
                 lblInfoPaginacion.setText(String.format(LanguageManager.getString("catalog.continuous.info", "%d de %d libros"), fin, total));
             }
@@ -1123,7 +1123,7 @@ public class CatalogoGridController {
             return;
         }
 
-        if (modoContinuo) {
+        if (cargaProgresiva()) {
             pintarContinuo(filtrados, animar);
             return;
         }
@@ -1151,15 +1151,20 @@ public class CatalogoGridController {
 
         actualizarBarraPaginacion(desde + 1, hasta, filtrados.size());
 
-        // Construir (o reutilizar) tarjetas solo para la página actual
-        List<Node> tarjetas = paginaLibros.stream()
-                .map(this::obtenerTarjeta)
-                .collect(Collectors.toList());
-        panelMisLibros.getChildren().setAll(tarjetas);
-        podarCacheTarjetas();
+        // Solo se construye la vista visible: antes se creaban las tarjetas y
+        // se rellenaba la tabla a la vez aunque una de las dos estuviera oculta
+        if (!esVistaLista) {
+            List<Node> tarjetas = paginaLibros.stream()
+                    .map(this::obtenerTarjeta)
+                    .collect(Collectors.toList());
+            panelMisLibros.getChildren().setAll(tarjetas);
+            podarCacheTarjetas();
+        } else {
+            panelMisLibros.getChildren().clear();
+        }
 
         // Actualizar la tabla para la vista de lista compacta
-        if (tablaMisLibros != null) {
+        if (tablaMisLibros != null && esVistaLista) {
             sincronizandoTabla = true;
             try {
                 tablaMisLibros.setItems(FXCollections.observableArrayList(paginaLibros));
@@ -1224,14 +1229,18 @@ public class CatalogoGridController {
         }
         int hasta = Math.min(Math.max(cargadosContinuo, LOTE_CONTINUO), filtrados.size());
         cargadosContinuo = hasta;
-        panelMisLibros.getChildren().setAll(filtrados.subList(0, hasta).stream()
-                .map(this::obtenerTarjeta)
-                .collect(Collectors.toList()));
-        podarCacheTarjetas();
-        actualizarBarraPaginacion(1, hasta, filtrados.size());
+        if (!esVistaLista) {
+            panelMisLibros.getChildren().setAll(filtrados.subList(0, hasta).stream()
+                    .map(this::obtenerTarjeta)
+                    .collect(Collectors.toList()));
+            podarCacheTarjetas();
+        } else {
+            panelMisLibros.getChildren().clear();
+        }
+        actualizarBarraPaginacion(1, esVistaLista ? filtrados.size() : hasta, filtrados.size());
 
         // La lista ya está virtualizada por TableView: muestra todos los libros
-        if (tablaMisLibros != null) {
+        if (tablaMisLibros != null && esVistaLista) {
             sincronizandoTabla = true;
             try {
                 tablaMisLibros.setItems(FXCollections.observableArrayList(filtrados));
@@ -1249,13 +1258,23 @@ public class CatalogoGridController {
     }
 
     /**
+     * Indica si las tarjetas se van creando por lotes al desplazarse: en el
+     * modo continuo y también al elegir "Todos" en la cuadrícula (antes se
+     * creaban de golpe miles de tarjetas y la ventana se congelaba). La tabla
+     * no lo necesita porque ya está virtualizada.
+     */
+    private boolean cargaProgresiva() {
+        return modoContinuo || (librosPorPagina == Integer.MAX_VALUE && !esVistaLista);
+    }
+
+    /**
      * Añade el siguiente lote de tarjetas al final de la cuadrícula sin
      * reconstruir las existentes.
      *
      * @return {@code true} si se añadió alguna tarjeta.
      */
     public boolean cargarMasContinuo() {
-        if (!modoContinuo || panelMisLibros == null || cargadosContinuo >= librosFiltradosActuales.size()) {
+        if (!cargaProgresiva() || esVistaLista || panelMisLibros == null || cargadosContinuo >= librosFiltradosActuales.size()) {
             return false;
         }
         int desde = cargadosContinuo;
@@ -1280,7 +1299,7 @@ public class CatalogoGridController {
         }
         Platform.runLater(() -> {
             double alto = scrollMisLibros.getViewportBounds() != null ? scrollMisLibros.getViewportBounds().getHeight() : 0;
-            if (modoContinuo && alto > 0 && panelMisLibros.getHeight() < alto && cargarMasContinuo()) {
+            if (cargaProgresiva() && alto > 0 && panelMisLibros.getHeight() < alto && cargarMasContinuo()) {
                 rellenarSiCabe();
             }
         });

@@ -135,7 +135,7 @@ public class TestCatalogoGridPaginacion {
     }
 
     @Test
-    @DisplayName("Modo 'Todos' (librosPorPagina = Integer.MAX_VALUE) debe mostrar todos los libros en 1 sola página")
+    @DisplayName("Modo 'Todos' en cuadrícula: 1 sola página, con las tarjetas creadas por lotes al desplazarse")
     public void testModoTodos() {
         CatalogoGridController controller = new CatalogoGridController();
         controller.setPanelMisLibros(new FlowPane());
@@ -146,7 +146,12 @@ public class TestCatalogoGridPaginacion {
 
         assertEquals(1, controller.getTotalPaginas());
         assertEquals(1, controller.getPaginaActual());
+        // No se crean de golpe miles de tarjetas: primero un lote...
+        assertEquals(CatalogoGridController.LOTE_CONTINUO, controller.getPanelMisLibros().getChildren().size());
+        // ...y el resto al llegar al final del scroll
+        assertTrue(controller.cargarMasContinuo());
         assertEquals(50, controller.getPanelMisLibros().getChildren().size());
+        assertFalse(controller.cargarMasContinuo());
     }
 
     @Test
