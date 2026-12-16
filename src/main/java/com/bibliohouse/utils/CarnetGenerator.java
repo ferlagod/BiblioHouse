@@ -78,6 +78,11 @@ public class CarnetGenerator {
         try (PDDocument document = new PDDocument()) {
             PDFont fontBold = PdfFontHelper.loadBoldFont(document);
             PDFont fontRegular = PdfFontHelper.loadRegularFont(document);
+            List<String> nombres = new java.util.ArrayList<>();
+            for (Socio s : socios) {
+                nombres.add(s.getNombreCompleto());
+            }
+            PDFont fontRespaldo = PdfFontHelper.cargarFuenteRespaldoSiHaceFalta(document, fontBold, nombres);
 
             PDPage page = new PDPage(PDRectangle.A4);
             document.addPage(page);
@@ -144,11 +149,11 @@ public class CarnetGenerator {
                 contentStream.beginText();
                 contentStream.setFont(fontBold, 11);
                 contentStream.newLineAtOffset(currentX + 10, currentY + 80);
-                String nombreCompleto = socio.getNombreCompleto();
-                if (nombreCompleto.length() > 26) {
-                    nombreCompleto = nombreCompleto.substring(0, 23) + "...";
-                }
-                contentStream.showText(PdfFontHelper.sanitizarTexto(nombreCompleto.toUpperCase(java.util.Locale.ROOT), fontBold));
+                String nombreCompleto = socio.getNombreCompleto() == null ? ""
+                        : socio.getNombreCompleto().toUpperCase(com.bibliohouse.logic.LanguageManager.getLocale());
+                // Recorte por ancho real (sin partir emojis ni salirse del carnet)
+                nombreCompleto = PdfFontHelper.ajustarAncho(nombreCompleto, fontBold, fontRespaldo, 11, CARD_WIDTH - 20);
+                PdfFontHelper.mostrarTexto(contentStream, nombreCompleto, fontBold, fontRespaldo, 11);
                 contentStream.endText();
 
                 contentStream.beginText();

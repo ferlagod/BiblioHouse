@@ -60,6 +60,13 @@ public class ServicioEtiquetasFisicas {
         try (PDDocument document = new PDDocument()) {
             PDFont fontBold = PdfFontHelper.loadBoldFont(document);
             PDFont fontRegular = PdfFontHelper.loadRegularFont(document);
+            List<String> textos = new java.util.ArrayList<>();
+            for (Libro l : libros) {
+                textos.add(l.getTitulo());
+                textos.add(l.getAutor());
+                textos.add(l.getUbicacionFisica());
+            }
+            PDFont fontRespaldo = PdfFontHelper.cargarFuenteRespaldoSiHaceFalta(document, fontRegular, textos);
 
             PDPage page = new PDPage(PDRectangle.A4);
             document.addPage(page);
@@ -100,14 +107,18 @@ public class ServicioEtiquetasFisicas {
                     contentStream.beginText();
                     contentStream.setFont(fontBold, 10);
                     contentStream.newLineAtOffset(currentX + 10, currentY - 152);
-                    contentStream.showText(PdfFontHelper.sanitizarTexto(PdfFontHelper.truncar(titulo, 22), fontBold));
+                    float anchoTexto = rectWidth - 20;
+                    PdfFontHelper.mostrarTexto(contentStream,
+                            PdfFontHelper.ajustarAncho(titulo, fontBold, fontRespaldo, 10, anchoTexto), fontBold, fontRespaldo, 10);
 
                     contentStream.setFont(fontRegular, 8);
                     contentStream.newLineAtOffset(0, -13);
-                    contentStream.showText(PdfFontHelper.sanitizarTexto(PdfFontHelper.truncar(autor, 28), fontRegular));
+                    PdfFontHelper.mostrarTexto(contentStream,
+                            PdfFontHelper.ajustarAncho(autor, fontRegular, fontRespaldo, 8, anchoTexto), fontRegular, fontRespaldo, 8);
 
                     contentStream.newLineAtOffset(0, -12);
-                    contentStream.showText(PdfFontHelper.sanitizarTexto(PdfFontHelper.truncar(ubic, 28), fontRegular));
+                    PdfFontHelper.mostrarTexto(contentStream,
+                            PdfFontHelper.ajustarAncho(ubic, fontRegular, fontRespaldo, 8, anchoTexto), fontRegular, fontRespaldo, 8);
                     contentStream.endText();
 
                     // Siguiente posición

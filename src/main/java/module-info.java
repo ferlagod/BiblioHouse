@@ -39,6 +39,7 @@ module com.ferlagod.bibliohousefx {
     requires com.google.gson;
     requires org.apache.pdfbox;
     requires org.apache.pdfbox.io;
+    requires org.apache.fontbox;
 
     // Webcam & Barcode
     requires opencv;

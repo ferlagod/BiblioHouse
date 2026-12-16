@@ -46,6 +46,8 @@ public class ServicioExportarPdf {
 
     private PDFont boldFont;
     private PDFont normalFont;
+    // Para caracteres que Roboto no tiene (CJK, árabe...); null si no hace falta
+    private PDFont respaldoFont;
 
     private static final Logger LOGGER = Logger.getLogger(ServicioExportarPdf.class.getName());
 
@@ -75,6 +77,18 @@ public class ServicioExportarPdf {
         try (PDDocument document = new PDDocument()) {
             this.boldFont = PdfFontHelper.loadBoldFont(document);
             this.normalFont = PdfFontHelper.loadRegularFont(document);
+            List<String> textos = new java.util.ArrayList<>();
+            textos.add(criteriosFiltro);
+            for (Libro l : libros) {
+                textos.add(l.getTitulo());
+                textos.add(l.getAutor());
+                textos.add(l.getEditorial());
+                textos.add(l.getGenero());
+            }
+            if (librosPorEstanteria != null) {
+                textos.addAll(librosPorEstanteria.keySet());
+            }
+            this.respaldoFont = PdfFontHelper.cargarFuenteRespaldoSiHaceFalta(document, normalFont, textos);
 
             // Crear primera página con estadísticas
             PDPage firstPage = new PDPage(PDRectangle.A4);
@@ -329,12 +343,14 @@ public class ServicioExportarPdf {
      */
     private float agregarTexto(PDPageContentStream contentStream, String texto, float x, float y,
             PDFont font, float fontSize) throws IOException {
+        // Nunca más ancho que la página: se recorta con "..." en vez de
+        // salirse por el margen derecho
+        float maxAncho = PDRectangle.A4.getWidth() - MARGIN - x;
+        String ajustado = PdfFontHelper.ajustarAncho(texto, font, respaldoFont, fontSize, maxAncho);
         contentStream.beginText();
         contentStream.setFont(font, fontSize);
         contentStream.newLineAtOffset(x, y);
-        // Sanitizar texto preservando Unicode
-        String textoLimpio = PdfFontHelper.sanitizarTexto(texto, font);
-        contentStream.showText(textoLimpio);
+        PdfFontHelper.mostrarTexto(contentStream, ajustado, font, respaldoFont, fontSize);
         contentStream.endText();
         return y - LEADING;
     }
@@ -354,7 +370,8 @@ public class ServicioExportarPdf {
      */
     private float agregarTextoMultilinea(PDPageContentStream contentStream, String texto, float x, float y,
             PDFont font, float fontSize, float maxWidth) throws IOException {
-        String[] lineas = texto.split("\n");
+        // Ajuste de línea real según el ancho disponible (antes se ignoraba)
+        List<String> lineas = PdfFontHelper.partirEnLineas(texto, font, respaldoFont, fontSize, maxWidth);
         float yPosition = y;
 
         for (String linea : lineas) {
@@ -362,17 +379,5 @@ public class ServicioExportarPdf {
         }
 
         return yPosition;
-    }
-
-    /**
-     * Limpia el texto para evitar problemas con caracteres especiales en PDF.
-     * Utiliza PdfFontHelper para permitir todos los caracteres Unicode
-     * soportados por la fuente TrueType sin mutilar tildes ni eñes.
-     *
-     * @param texto Texto original.
-     * @return Texto limpio compatible con PDF.
-     */
-    private String limpiarTexto(String texto) {
-        return PdfFontHelper.sanitizarTexto(texto, normalFont);
     }
 }
