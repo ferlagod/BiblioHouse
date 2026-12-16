@@ -198,4 +198,34 @@ class TestModelosDominioEqualsHashCode {
         assertEquals(n1, n2);
         assertEquals(n1.hashCode(), n2.hashCode());
     }
+
+    @Test
+    @DisplayName("Contrato equals/hashCode con instancias mezcladas (con y sin id)")
+    void testContratoConInstanciasMezcladas() {
+        Libro conId = new Libro();
+        conId.setIsbn("9788437604947");
+        Libro sinId = new Libro();
+        sinId.setId(null);
+        sinId.setIsbn("9788437604947");
+        Libro otroId = new Libro();
+        otroId.setIsbn("9788437604947");
+        // Antes conId.equals(sinId) y sinId.equals(otroId) pero conId != otroId
+        assertNotEquals(conId, sinId);
+        assertNotEquals(sinId, otroId);
+        assertNotEquals(conId, otroId);
+        java.util.Set<Libro> set = new java.util.HashSet<>(java.util.List.of(conId, sinId, otroId));
+        assertEquals(3, set.size());
+
+        Socio conNumero = new Socio("A", "B", "11111111H", "", 7);
+        Socio sinNumero = new Socio("A", "B", "11111111H", "", 0);
+        assertEquals(conNumero.equals(sinNumero), sinNumero.equals(conNumero));
+        assertNotEquals(conNumero, sinNumero);
+
+        Prestamo p1 = new Prestamo();
+        p1.setId("p-1");
+        Prestamo p2 = new Prestamo();
+        p2.setId(null);
+        assertNotEquals(p1, p2);
+        assertNotEquals(p2, p1);
+    }
 }

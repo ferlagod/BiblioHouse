@@ -211,11 +211,15 @@ public class Socio {
             return false;
         }
         Socio socio = (Socio) o;
-        if (numeroSocio > 0 && socio.numeroSocio > 0) {
+        // Identidad por niveles, coherente con hashCode(): el DNI solo se usa
+        // si ninguno de los dos tiene número de socio asignado.
+        if (numeroSocio > 0 || socio.numeroSocio > 0) {
             return numeroSocio == socio.numeroSocio;
         }
-        if (dni != null && !dni.isBlank() && socio.dni != null && !socio.dni.isBlank()) {
-            return dni.trim().equalsIgnoreCase(socio.dni.trim());
+        boolean conDni = dni != null && !dni.isBlank();
+        boolean otroConDni = socio.dni != null && !socio.dni.isBlank();
+        if (conDni || otroConDni) {
+            return conDni && otroConDni && dni.trim().equalsIgnoreCase(socio.dni.trim());
         }
         return numeroSocio == socio.numeroSocio;
     }

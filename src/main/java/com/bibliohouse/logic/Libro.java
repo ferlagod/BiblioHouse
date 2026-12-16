@@ -738,11 +738,18 @@ public class Libro {
             return false;
         }
         Libro libro = (Libro) o;
-        if (id != null && !id.isBlank() && libro.id != null && !libro.id.isBlank()) {
-            return id.equals(libro.id);
+        // Identidad por niveles, coherente con hashCode(): dos libros solo se
+        // comparan por ISBN (o título+autor) si ninguno tiene id. Mezclar
+        // niveles rompía la transitividad y el contrato con hashCode().
+        boolean conId = id != null && !id.isBlank();
+        boolean otroConId = libro.id != null && !libro.id.isBlank();
+        if (conId || otroConId) {
+            return conId && otroConId && id.equals(libro.id);
         }
-        if (isbn != null && !isbn.isBlank() && libro.isbn != null && !libro.isbn.isBlank()) {
-            return isbn.trim().equalsIgnoreCase(libro.isbn.trim());
+        boolean conIsbn = isbn != null && !isbn.isBlank();
+        boolean otroConIsbn = libro.isbn != null && !libro.isbn.isBlank();
+        if (conIsbn || otroConIsbn) {
+            return conIsbn && otroConIsbn && isbn.trim().equalsIgnoreCase(libro.isbn.trim());
         }
         return Objects.equals(titulo, libro.titulo) && Objects.equals(autor, libro.autor);
     }

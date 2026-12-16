@@ -253,8 +253,12 @@ public class Prestamo {
             return false;
         }
         Prestamo prestamo = (Prestamo) o;
-        if (id != null && !id.isBlank() && prestamo.id != null && !prestamo.id.isBlank()) {
-            return id.equals(prestamo.id);
+        // Identidad por niveles, coherente con hashCode(): la tupla solo se
+        // usa si ninguno de los dos préstamos tiene id.
+        boolean conId = id != null && !id.isBlank();
+        boolean otroConId = prestamo.id != null && !prestamo.id.isBlank();
+        if (conId || otroConId) {
+            return conId && otroConId && id.equals(prestamo.id);
         }
         return numeroSocio == prestamo.numeroSocio
                 && Objects.equals(libroId, prestamo.libroId)
