@@ -79,8 +79,6 @@ public class EditarLibroController {
     @FXML
     private CheckBox chkPoseido; // Checkbox para indicar si se posee el libro o no
     @FXML
-    private TextField txtNuevaEstanteria; // Estanterías
-    @FXML
     private ListView<String> listaEstanterias;
     @FXML
     private ComboBox<String> cmbNuevaEstanteria;

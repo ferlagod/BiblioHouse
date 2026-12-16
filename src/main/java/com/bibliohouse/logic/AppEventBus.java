@@ -163,6 +163,9 @@ public class AppEventBus {
      */
     public void clear() {
         listeners.clear();
+        // También el índice por propietario: si no, retenía los controladores
+        // de la interfaz anterior tras recargarla
+        porPropietario.clear();
     }
 
     // =========================================================================

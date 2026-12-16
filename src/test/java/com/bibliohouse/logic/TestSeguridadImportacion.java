@@ -116,4 +116,14 @@ class TestSeguridadImportacion {
         ImageLoader.hacerPortadaLocalOffline(portadaFalsa.getAbsolutePath(), "abc", userDir.getAbsolutePath());
         assertFalse(new File(userDir, "covers/abc.jpg").exists(), "Un no-imagen no se copia a covers/");
     }
+
+    @Test
+    void testNombreArchivoSeguro() {
+        assertEquals("socio", com.bibliohouse.utils.RutasSeguras.nombreArchivoSeguro(null, "socio"));
+        assertEquals("socio", com.bibliohouse.utils.RutasSeguras.nombreArchivoSeguro(" ../ ", "socio"));
+        assertEquals("Ana_María", com.bibliohouse.utils.RutasSeguras.nombreArchivoSeguro("Ana María", "socio"));
+        String limpio = com.bibliohouse.utils.RutasSeguras.nombreArchivoSeguro("..\\..\\x:y*z?\"<>|/w", "socio");
+        assertFalse(limpio.matches(".*[\\\\/:*?\"<>|].*"), limpio);
+        assertFalse(limpio.startsWith("."));
+    }
 }

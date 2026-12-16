@@ -53,6 +53,28 @@ public final class RutasSeguras {
     }
 
     /**
+     * Convierte un texto (p. ej. un nombre) en un nombre de archivo seguro:
+     * sin separadores de ruta ni caracteres reservados en Windows/macOS.
+     *
+     * @param texto Texto de origen; puede ser {@code null}.
+     * @param porDefecto Valor si el texto queda vacío.
+     * @return Nombre apto para un archivo (máx. 80 caracteres).
+     */
+    public static String nombreArchivoSeguro(String texto, String porDefecto) {
+        if (texto == null) {
+            return porDefecto;
+        }
+        String limpio = texto.trim()
+                .replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "")
+                .replaceAll("\\s+", "_")
+                .replaceAll("^\\.+", "");
+        if (limpio.length() > 80) {
+            limpio = limpio.substring(0, 80);
+        }
+        return limpio.isEmpty() ? porDefecto : limpio;
+    }
+
+    /**
      * Indica si un identificador es seguro para usarlo como nombre de archivo.
      *
      * @param id Identificador.

@@ -238,7 +238,7 @@ public class SociosManagerController {
         fileChooser.setTitle(LanguageManager.getString("ui.guardar_carnet_en_pdf", "Guardar Carnet en PDF"));
         fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Archivos PDF", "*.pdf"));
         // Sugerir un nombre de archivo personalizado con el nombre del socio
-        fileChooser.setInitialFileName("Carnet_" + socioSeleccionado.getNombre().replace(" ", "_") + ".pdf");
+        fileChooser.setInitialFileName("Carnet_" + com.bibliohouse.utils.RutasSeguras.nombreArchivoSeguro(socioSeleccionado.getNombre(), "socio") + ".pdf");
 
         File file = fileChooser.showSaveDialog(tablaSocios.getScene().getWindow());
 
