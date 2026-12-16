@@ -248,8 +248,10 @@ public class JsonManager {
     public void shutdown() {
         INSTANCIAS.remove(this);
         flushPendientes();
-        if (pendingSyncFuture != null) {
-            pendingSyncFuture.cancel(false);
+        synchronized (this) {
+            if (pendingSyncFuture != null) {
+                pendingSyncFuture.cancel(false);
+            }
         }
         syncScheduler.shutdown();
         try {
@@ -270,12 +272,12 @@ public class JsonManager {
         INSTANCIAS.remove(this);
         synchronized (this) {
             pendingSaveTask = null;
-        }
-        if (pendingSaveFuture != null) {
-            pendingSaveFuture.cancel(false);
-        }
-        if (pendingProgresoSaveFuture != null) {
-            pendingProgresoSaveFuture.cancel(false);
+            if (pendingSaveFuture != null) {
+                pendingSaveFuture.cancel(false);
+            }
+            if (pendingProgresoSaveFuture != null) {
+                pendingProgresoSaveFuture.cancel(false);
+            }
         }
         cacheProgresos.clear();
         syncScheduler.shutdownNow();
@@ -456,8 +458,17 @@ public class JsonManager {
         crearDirectorioUsuarioSiNoExiste();
 
         File archivoFinal = new File(path);
-        File archivoTemporal = new File(path + ".tmp");
         File archivoBackup = new File(path + ".bak");
+        // Temporal con nombre único: dos instancias (o procesos) escribiendo
+        // el mismo archivo ya no comparten un único ".tmp".
+        File archivoTemporal;
+        try {
+            File dir = archivoFinal.getAbsoluteFile().getParentFile();
+            archivoTemporal = File.createTempFile(archivoFinal.getName() + ".", ".tmp", dir);
+        } catch (IOException e) {
+            LOGGER.log(Level.SEVERE, "Error crítico: No se pudo crear el archivo temporal para " + tipoDato, e);
+            return;
+        }
 
         // 1. Escribir en el archivo TEMPORAL primero
         try (java.io.FileOutputStream fos = new java.io.FileOutputStream(archivoTemporal);
@@ -468,6 +479,7 @@ public class JsonManager {
             fos.getFD().sync();
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error crítico: No se pudo escribir el archivo temporal para " + tipoDato, e);
+            borrarTemporal(archivoTemporal);
             return; // Si falla el temporal, no tocamos el original
         }
 
@@ -496,9 +508,11 @@ public class JsonManager {
                 LOGGER.log(Level.WARNING, "ATOMIC_MOVE no soportado para {0}, usando fallback.", path);
             } catch (IOException fallbackEx) {
                 LOGGER.log(Level.SEVERE, "Error en fallback al renombrar archivo para " + tipoDato, fallbackEx);
+                borrarTemporal(archivoTemporal);
             }
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error al renombrar archivo temporal a final para " + tipoDato, e);
+            borrarTemporal(archivoTemporal);
         }
 
         // 3. Lanzar sincronización si existe
@@ -507,6 +521,14 @@ public class JsonManager {
                 pendingSyncFuture.cancel(false);
             }
             pendingSyncFuture = syncScheduler.schedule(autoSyncTask, ESPERA_AUTOSYNC_SEGUNDOS, TimeUnit.SECONDS);
+        }
+    }
+
+    private static void borrarTemporal(File tmp) {
+        try {
+            java.nio.file.Files.deleteIfExists(tmp.toPath());
+        } catch (IOException ignored) {
+            // Un .tmp huérfano no afecta a los datos
         }
     }
 
@@ -531,7 +553,7 @@ public class JsonManager {
      * @param tipoDato Descripción del dato para el logging.
      * @return El objeto deserializado, o {@code null} si falla o no existe.
      */
-    private <T> T cargarObjeto(String path, Type tipoObjeto, String tipoDato) {
+    private synchronized <T> T cargarObjeto(String path, Type tipoObjeto, String tipoDato) {
         File file = new File(path);
         File backupFile = new File(path + ".bak");
 
@@ -1705,15 +1727,20 @@ public class JsonManager {
         cacheProgresos.put(libroId, new ProgresoLectura(paginaActual, paginasTotales));
         progresoPendiente.set(true);
 
-        if (pendingProgresoSaveFuture != null && !pendingProgresoSaveFuture.isDone()) {
-            pendingProgresoSaveFuture.cancel(false);
+        synchronized (this) {
+            if (pendingProgresoSaveFuture != null && !pendingProgresoSaveFuture.isDone()) {
+                pendingProgresoSaveFuture.cancel(false);
+            }
+            if (!syncScheduler.isShutdown()) {
+                try {
+                    pendingProgresoSaveFuture = syncScheduler.schedule(this::flushProgresoLectura, 400, TimeUnit.MILLISECONDS);
+                    return;
+                } catch (java.util.concurrent.RejectedExecutionException cerrado) {
+                    // Se cerró entre la comprobación y la programación
+                }
+            }
         }
-        if (syncScheduler.isShutdown()) {
-            flushProgresoLectura();
-            return;
-        }
-
-        pendingProgresoSaveFuture = syncScheduler.schedule(this::flushProgresoLectura, 400, TimeUnit.MILLISECONDS);
+        flushProgresoLectura();
     }
 
     /**
@@ -1721,8 +1748,10 @@ public class JsonManager {
      * en el temporizador debounced. Útil al cerrar ventanas de lectura o salir.
      */
     public void flushProgresoLectura() {
-        if (pendingProgresoSaveFuture != null && !pendingProgresoSaveFuture.isDone()) {
-            pendingProgresoSaveFuture.cancel(false);
+        synchronized (this) {
+            if (pendingProgresoSaveFuture != null && !pendingProgresoSaveFuture.isDone()) {
+                pendingProgresoSaveFuture.cancel(false);
+            }
         }
         // Solo si hay cambios sin escribir: reescribirlo sin motivo dispararía
         // una sincronización tras otra

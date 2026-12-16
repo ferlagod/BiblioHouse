@@ -119,9 +119,7 @@ public class PrestamoService {
 
         p.setFechaDevolucion(LocalDate.now());
 
-        listaLibrosCompleta.stream()
-                .filter(l -> l.getId().equals(p.getLibroId()))
-                .findFirst()
+        buscarLibroDelPrestamo(p)
                 .ifPresentOrElse(
                         libro -> {
                             libro.setCantidad(libro.getCantidad() + 1);
@@ -133,6 +131,38 @@ public class PrestamoService {
 
         jsonManager.guardarPrestamos(new ArrayList<>(listaPrestamosCompleta));
         jsonManager.guardarLibros(new ArrayList<>(listaLibrosCompleta));
+    }
+
+    /**
+     * Localiza el libro de un préstamo: por id y, en préstamos antiguos sin
+     * {@code libroId}, por ISBN o, en último caso, por título.
+     */
+    java.util.Optional<Libro> buscarLibroDelPrestamo(Prestamo p) {
+        String libroId = p.getLibroId();
+        if (libroId != null && !libroId.isBlank()) {
+            java.util.Optional<Libro> porId = listaLibrosCompleta.stream()
+                    .filter(l -> java.util.Objects.equals(l.getId(), libroId))
+                    .findFirst();
+            if (porId.isPresent()) {
+                return porId;
+            }
+        }
+        String isbn = p.getIsbnLibro();
+        if (isbn != null && !isbn.isBlank()) {
+            java.util.Optional<Libro> porIsbn = listaLibrosCompleta.stream()
+                    .filter(l -> l.getIsbn() != null && l.getIsbn().trim().equalsIgnoreCase(isbn.trim()))
+                    .findFirst();
+            if (porIsbn.isPresent()) {
+                return porIsbn;
+            }
+        }
+        String titulo = p.getTituloLibro();
+        if (titulo != null && !titulo.isBlank()) {
+            return listaLibrosCompleta.stream()
+                    .filter(l -> l.getTitulo() != null && l.getTitulo().trim().equalsIgnoreCase(titulo.trim()))
+                    .findFirst();
+        }
+        return java.util.Optional.empty();
     }
 
     /**
