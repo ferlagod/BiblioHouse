@@ -122,6 +122,7 @@
                                     <TextField fx:id="txtNextcloudUser" promptText="%config.sync.user.placeholder" />
                                     <Label text="%config.sync.pass" />
                                     <PasswordField fx:id="txtNextcloudPass" promptText="%config.sync.pass.placeholder" />
+                                    <CheckBox fx:id="chkNextcloudDatosPersonales" selected="true" text="%config.sync.personal" wrapText="true" />
                                 </VBox>
                                 <Separator />
                                 <HBox spacing="10.0">

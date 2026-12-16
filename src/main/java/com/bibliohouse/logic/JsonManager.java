@@ -410,6 +410,8 @@ public class JsonManager {
      * Crea la carpeta del usuario si no existe. Esto es por si es la primera
      * vez que este usuario usa el programa.
      */
+    private boolean permisosRestringidos;
+
     private void crearDirectorioUsuarioSiNoExiste() {
         File userDir = new File(this.rutaDatosUsuario);
         if (!userDir.exists()) {
@@ -418,6 +420,12 @@ public class JsonManager {
                 LOGGER.log(Level.SEVERE, "Error: no se pudo crear el directorio del usuario en: {0}",
                         this.rutaDatosUsuario);
             }
+        }
+        // Los datos (incluidos DNI y domicilio de los socios) solo los puede
+        // leer el propietario de la cuenta del sistema (0700).
+        if (!permisosRestringidos && userDir.isDirectory()) {
+            com.bibliohouse.utils.RutasSeguras.restringirAlPropietario(userDir.toPath());
+            permisosRestringidos = true;
         }
     }
 
@@ -474,6 +482,8 @@ public class JsonManager {
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING,
                     java.nio.file.StandardCopyOption.ATOMIC_MOVE);
 
+            com.bibliohouse.utils.RutasSeguras.restringirAlPropietario(archivoFinal.toPath());
+            com.bibliohouse.utils.RutasSeguras.restringirAlPropietario(archivoBackup.toPath());
             LOGGER.log(Level.FINE, "Guardado atómico completado: {0}", path);
         } catch (java.nio.file.AtomicMoveNotSupportedException amns) {
             // Fallback: mover sin atomicidad en filesystems que no lo soportan (ej. NFS,

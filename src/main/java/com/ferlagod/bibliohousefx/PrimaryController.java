@@ -298,6 +298,7 @@ public class PrimaryController implements Initializable {
         Map<String, String> enDisco = jsonManager.cargarPreferencias();
         preferencias.put("nextcloud.url", enDisco.getOrDefault("nextcloud.url", ""));
         preferencias.put("nextcloud.user", enDisco.getOrDefault("nextcloud.user", ""));
+        preferencias.put("nextcloud.sync_personal", enDisco.getOrDefault("nextcloud.sync_personal", "true"));
         preferencias.remove("nextcloud.password");
         jsonManager.setAutoSyncTask(null);
         configurarNextCloudSync(false);
@@ -328,6 +329,8 @@ public class PrimaryController implements Initializable {
             try {
                 NextCloudSyncService syncService = new NextCloudSyncService(ncUrl, ncUser, ncPass);
                 syncService.setJsonManager(jsonManager);
+                syncService.setSincronizarDatosPersonales(
+                        !"false".equals(preferencias.getOrDefault("nextcloud.sync_personal", "true")));
                 final String localDir = this.rutaUsuario;
                 jsonManager.setAutoSyncTask(() -> {
                     try {
@@ -433,6 +436,8 @@ public class PrimaryController implements Initializable {
             try {
                 NextCloudSyncService syncService = new NextCloudSyncService(ncUrl, ncUser, ncPass);
                 syncService.setJsonManager(jsonManager);
+                syncService.setSincronizarDatosPersonales(
+                        !"false".equals(preferencias.getOrDefault("nextcloud.sync_personal", "true")));
                 final String localDir = this.rutaUsuario;
 
                 // 1. Subir cambios locales pendientes

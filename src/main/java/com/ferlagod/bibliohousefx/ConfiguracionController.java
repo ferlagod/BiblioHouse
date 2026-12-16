@@ -64,6 +64,8 @@ public class ConfiguracionController {
     @FXML
     private CheckBox chkAbrirMaximizada;
     @FXML
+    private CheckBox chkNextcloudDatosPersonales;
+    @FXML
     private TextField txtNombreBiblioteca;
     @FXML
     private TextField txtRutaDatos;
@@ -120,6 +122,10 @@ public class ConfiguracionController {
         }
         if (txtNextcloudUser != null) {
             txtNextcloudUser.setText(savedPrefs.getOrDefault("nextcloud.user", ""));
+        }
+        if (chkNextcloudDatosPersonales != null) {
+            chkNextcloudDatosPersonales.setSelected(
+                    !"false".equals(savedPrefs.getOrDefault("nextcloud.sync_personal", "true")));
         }
 
         // --- INICIO BLOQUE CORREGIDO ---
@@ -323,6 +329,9 @@ public class ConfiguracionController {
             ncPrefs.put("nextcloud.url", url);
             ncPrefs.put("nextcloud.user", user);
             ncPrefs.remove("nextcloud.password"); // Seguridad: Asegurar que nunca vaya al JSON
+            if (chkNextcloudDatosPersonales != null) {
+                ncPrefs.put("nextcloud.sync_personal", String.valueOf(chkNextcloudDatosPersonales.isSelected()));
+            }
             jsonManager.guardarPreferencias(ncPrefs);
 
             // Cifrar la contraseña antes de guardarla en el registro del SO
@@ -595,6 +604,9 @@ public class ConfiguracionController {
                     txtNextcloudUser.getText().trim(),
                     txtNextcloudPass.getText());
             service.setJsonManager(jsonManager);
+            if (chkNextcloudDatosPersonales != null) {
+                service.setSincronizarDatosPersonales(chkNextcloudDatosPersonales.isSelected());
+            }
             return service;
         } catch (IllegalArgumentException ex) {
             lblNextcloudStatus.setStyle("-fx-font-size: 12px; -fx-text-fill: -color-danger-fg;");

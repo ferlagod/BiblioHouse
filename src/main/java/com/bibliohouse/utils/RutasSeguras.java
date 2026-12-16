@@ -239,4 +239,24 @@ public final class RutasSeguras {
         }
         return nombre.endsWith(".txt");
     }
+
+    /**
+     * Restringe los permisos de un archivo o carpeta al propietario (0600 /
+     * 0700) en sistemas POSIX. En otros sistemas no hace nada.
+     *
+     * @param ruta Archivo o carpeta.
+     */
+    public static void restringirAlPropietario(java.nio.file.Path ruta) {
+        if (ruta == null || !java.nio.file.Files.exists(ruta)
+                || !java.nio.file.FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+            return;
+        }
+        try {
+            String permisos = java.nio.file.Files.isDirectory(ruta) ? "rwx------" : "rw-------";
+            java.nio.file.Files.setPosixFilePermissions(ruta,
+                    java.nio.file.attribute.PosixFilePermissions.fromString(permisos));
+        } catch (IOException | UnsupportedOperationException | SecurityException e) {
+            // No crítico: se mantienen los permisos por defecto
+        }
+    }
 }

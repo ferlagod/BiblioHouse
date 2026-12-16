@@ -69,6 +69,14 @@ public class NextCloudSyncService {
         "/remote.php/webdav/"
     };
 
+    /**
+     * Archivos con datos personales de terceros (DNI, domicilio, historial de
+     * préstamos). El usuario puede excluirlos de la sincronización.
+     */
+    static final java.util.Set<String> ARCHIVOS_DATOS_PERSONALES = java.util.Set.of("socios.json", "prestamos.json");
+
+    private boolean sincronizarDatosPersonales = true;
+
     private final String serverUrl;
     private final String username;
     private final String password;
@@ -305,7 +313,7 @@ public class NextCloudSyncService {
             }
 
             boolean localCambiado = false;
-            for (String fileName : DB_FILES) {
+            for (String fileName : archivosASincronizar()) {
                 DavResource remoteRes = remoteFilesMap.get(fileName.toLowerCase(java.util.Locale.ROOT));
                 localCambiado |= sincronizarArchivoDatos(sardine, gestor, davBase, localDir, fileName, remoteRes, subida);
             }
@@ -332,6 +340,28 @@ public class NextCloudSyncService {
                 gestor.shutdown();
             }
         }
+    }
+
+    /**
+     * Indica si se sincronizan socios.json y prestamos.json, que contienen
+     * datos personales de terceros.
+     *
+     * @param sincronizar false para mantenerlos solo en este equipo.
+     */
+    public void setSincronizarDatosPersonales(boolean sincronizar) {
+        this.sincronizarDatosPersonales = sincronizar;
+    }
+
+    /**
+     * Archivos de datos que se sincronizan según la configuración.
+     */
+    String[] archivosASincronizar() {
+        if (sincronizarDatosPersonales) {
+            return DB_FILES;
+        }
+        return java.util.Arrays.stream(DB_FILES)
+                .filter(f -> !ARCHIVOS_DATOS_PERSONALES.contains(f))
+                .toArray(String[]::new);
     }
 
     /**
@@ -639,7 +669,7 @@ public class NextCloudSyncService {
             }
 
             // 1. Comprobar si algún archivo de base de datos es más reciente en NextCloud
-            for (String dbFile : DB_FILES) {
+            for (String dbFile : archivosASincronizar()) {
                 DavResource remoteRes = remoteFilesMap.get(dbFile.toLowerCase(java.util.Locale.ROOT));
                 if (remoteRes != null) {
                     File localFile = new File(localDir, dbFile);
