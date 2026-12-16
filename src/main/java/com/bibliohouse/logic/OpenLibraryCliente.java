@@ -35,8 +35,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 /**
  * Cliente para buscar libros en la API de OpenLibrary. Hace peticiones HTTP y
@@ -144,7 +142,7 @@ public class OpenLibraryCliente {
             }
 
             // Parsear JSON de respuesta
-            JSONObject jsonResponse = new JSONObject(response.body());
+            JsonLigero.Obj jsonResponse = JsonLigero.Obj.parse(response.body());
 
             // Verificar que hay resultados
             if (!jsonResponse.has("docs")) {
@@ -152,11 +150,11 @@ public class OpenLibraryCliente {
                 return librosEncontrados;
             }
 
-            JSONArray docs = jsonResponse.getJSONArray("docs");
+            JsonLigero.Arr docs = jsonResponse.getJSONArray("docs");
 
             // Procesar cada libro encontrado
             for (int i = 0; i < docs.length(); i++) {
-                JSONObject doc = docs.getJSONObject(i);
+                JsonLigero.Obj doc = docs.getJSONObject(i);
 
                 // Obtener título
                 String titulo = doc.optString("title", "Sin título");
@@ -164,7 +162,7 @@ public class OpenLibraryCliente {
                 // Obtener autor (toma el primero si hay varios)
                 String autor = "Desconocido";
                 if (doc.has("author_name")) {
-                    JSONArray autores = doc.optJSONArray("author_name");
+                    JsonLigero.Arr autores = doc.optJSONArray("author_name");
                     if (autores != null && autores.length() > 0) {
                         autor = autores.getString(0);
                     }
@@ -176,7 +174,7 @@ public class OpenLibraryCliente {
                 // Obtener editorial (toma la primera si hay varias)
                 String editorial = "";
                 if (doc.has("publisher")) {
-                    JSONArray publishers = doc.optJSONArray("publisher");
+                    JsonLigero.Arr publishers = doc.optJSONArray("publisher");
                     if (publishers != null && publishers.length() > 0) {
                         editorial = publishers.getString(0);
                     }
@@ -185,7 +183,7 @@ public class OpenLibraryCliente {
                 // Obtener géneros (máximo 5, separados por comas)
                 String genero = "";
                 if (doc.has("subject")) {
-                    JSONArray subjects = doc.optJSONArray("subject");
+                    JsonLigero.Arr subjects = doc.optJSONArray("subject");
                     if (subjects != null) {
                         genero = IntStream.range(0, Math.min(subjects.length(), 5))
                                 .mapToObj(subjects::optString)
@@ -196,7 +194,7 @@ public class OpenLibraryCliente {
                 // Obtener ISBN válido (13 o 10 dígitos)
                 String isbn = "";
                 if (doc.has("isbn")) {
-                    JSONArray isbns = doc.optJSONArray("isbn");
+                    JsonLigero.Arr isbns = doc.optJSONArray("isbn");
                     if (isbns != null) {
                         for (int j = 0; j < isbns.length(); j++) {
                             String currentIsbn = isbns.optString(j);
@@ -249,7 +247,7 @@ public class OpenLibraryCliente {
             // La búsqueda fue interrumpida (usuario cerró la app, etc.)
             Thread.currentThread().interrupt(); // Restaurar flag de interrupción
             LOGGER.log(Level.WARNING, "Búsqueda en OpenLibrary interrumpida", e);
-        } catch (org.json.JSONException e) {
+        } catch (com.google.gson.JsonParseException | IllegalStateException | UnsupportedOperationException e) {
             // Error al parsear el JSON de respuesta
             LOGGER.log(Level.SEVERE, "Error al procesar el JSON recibido de OpenLibrary API", e);
         }

@@ -33,9 +33,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 /**
  * Cliente para conectar con Google Books. Si OpenLib no va, usamos esto.
@@ -95,22 +92,22 @@ public class GoogleBooksCliente {
             }
 
             // Parsear JSON
-            JSONObject jsonResponse = new JSONObject(response.body());
+            JsonLigero.Obj jsonResponse = JsonLigero.Obj.parse(response.body());
 
             if (!jsonResponse.has("items")) {
                 LOGGER.log(Level.INFO, "Google Books no devolvió resultados.");
                 return librosEncontrados;
             }
 
-            JSONArray items = jsonResponse.getJSONArray("items");
+            JsonLigero.Arr items = jsonResponse.getJSONArray("items");
 
             for (int i = 0; i < items.length(); i++) {
-                JSONObject item = items.getJSONObject(i);
+                JsonLigero.Obj item = items.getJSONObject(i);
 
                 if (!item.has("volumeInfo")) {
                     continue;
                 }
-                JSONObject volumeInfo = item.getJSONObject("volumeInfo");
+                JsonLigero.Obj volumeInfo = item.getJSONObject("volumeInfo");
 
                 // Título
                 String titulo = volumeInfo.optString("title", "Sin título");
@@ -118,7 +115,7 @@ public class GoogleBooksCliente {
                 // Autor
                 String autor = "Desconocido";
                 if (volumeInfo.has("authors")) {
-                    JSONArray authors = volumeInfo.getJSONArray("authors");
+                    JsonLigero.Arr authors = volumeInfo.getJSONArray("authors");
                     if (authors.length() > 0) {
                         autor = authors.getString(0);
                     }
@@ -137,7 +134,7 @@ public class GoogleBooksCliente {
                 // Género
                 String genero = "";
                 if (volumeInfo.has("categories")) {
-                    JSONArray categories = volumeInfo.getJSONArray("categories");
+                    JsonLigero.Arr categories = volumeInfo.getJSONArray("categories");
                     if (categories.length() > 0) {
                         genero = categories.getString(0);
                     }
@@ -146,9 +143,9 @@ public class GoogleBooksCliente {
                 // ISBN
                 String isbn = "";
                 if (volumeInfo.has("industryIdentifiers")) {
-                    JSONArray identifiers = volumeInfo.getJSONArray("industryIdentifiers");
+                    JsonLigero.Arr identifiers = volumeInfo.getJSONArray("industryIdentifiers");
                     for (int j = 0; j < identifiers.length(); j++) {
-                        JSONObject id = identifiers.getJSONObject(j);
+                        JsonLigero.Obj id = identifiers.getJSONObject(j);
                         String type = id.optString("type");
                         if ("ISBN_13".equals(type)) {
                             isbn = id.optString("identifier");
@@ -162,7 +159,7 @@ public class GoogleBooksCliente {
                 // Portada
                 String portadaUrl = "";
                 if (volumeInfo.has("imageLinks")) {
-                    JSONObject imageLinks = volumeInfo.getJSONObject("imageLinks");
+                    JsonLigero.Obj imageLinks = volumeInfo.getJSONObject("imageLinks");
                     if (imageLinks.has("extraLarge")) {
                         portadaUrl = imageLinks.optString("extraLarge");
                     } else if (imageLinks.has("large")) {
@@ -203,7 +200,7 @@ public class GoogleBooksCliente {
             LOGGER.log(Level.WARNING, "Timeout en conexión con Google Books", e);
         } catch (IOException | InterruptedException e) {
             LOGGER.log(Level.SEVERE, "Error en búsqueda de Google Books", e);
-        } catch (JSONException e) {
+        } catch (com.google.gson.JsonParseException | IllegalStateException | UnsupportedOperationException e) {
             LOGGER.log(Level.SEVERE, "Error inesperado en Google Books", e);
         }
 

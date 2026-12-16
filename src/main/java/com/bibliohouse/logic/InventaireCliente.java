@@ -33,8 +33,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 /**
  * Cliente para buscar en Inventaire.io. Es otra página para buscar libros.
@@ -99,7 +97,7 @@ public class InventaireCliente {
             }
 
             // Parsear JSON de respuesta
-            JSONObject jsonResponse = new JSONObject(response.body());
+            JsonLigero.Obj jsonResponse = JsonLigero.Obj.parse(response.body());
 
             // Verificar que hay resultados
             if (!jsonResponse.has("results")) {
@@ -107,11 +105,11 @@ public class InventaireCliente {
                 return librosEncontrados;
             }
 
-            JSONArray results = jsonResponse.getJSONArray("results");
+            JsonLigero.Arr results = jsonResponse.getJSONArray("results");
 
             // Procesar cada resultado encontrado
             for (int i = 0; i < results.length(); i++) {
-                JSONObject result = results.getJSONObject(i);
+                JsonLigero.Obj result = results.getJSONObject(i);
 
                 // Obtener título (label es el campo principal en Inventaire)
                 String titulo = result.optString("label", "Sin título");
@@ -131,7 +129,7 @@ public class InventaireCliente {
                 if (!uri.isEmpty()) {
                     // Inventaire puede tener imágenes en formato específico
                     if (result.has("image")) {
-                        JSONArray images = result.optJSONArray("image");
+                        JsonLigero.Arr images = result.optJSONArray("image");
                         if (images != null && images.length() > 0) {
                             portadaUrl = images.getString(0);
                             // Asegurar que es URL completa
@@ -179,7 +177,7 @@ public class InventaireCliente {
             // La búsqueda fue interrumpida
             Thread.currentThread().interrupt(); // Restaurar flag de interrupción
             LOGGER.log(Level.WARNING, "Búsqueda en Inventaire.io interrumpida", e);
-        } catch (org.json.JSONException e) {
+        } catch (com.google.gson.JsonParseException | IllegalStateException | UnsupportedOperationException e) {
             // Error al parsear el JSON de respuesta
             LOGGER.log(Level.SEVERE, "Error al procesar el JSON recibido de Inventaire.io API", e);
         }

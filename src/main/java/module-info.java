@@ -36,7 +36,6 @@ module com.ferlagod.bibliohousefx {
     requires java.xml;
 
     // 3. Librerías externas
-    requires org.json;
     requires com.google.gson;
     requires java.base;
     requires org.apache.pdfbox;
@@ -51,8 +50,8 @@ module com.ferlagod.bibliohousefx {
     // NextCloud WebDAV sync
     requires com.github.sardine;
 
-    // BCrypt para hashing de contraseñas (SEC-01)
-    requires jbcrypt;
+    // BCrypt para hashing de contraseñas (at.favre.lib:bcrypt)
+    requires bcrypt;
 
     // 4. Configuración de permisos (EXPORTS y OPENS)
     opens com.ferlagod.bibliohousefx to javafx.fxml;

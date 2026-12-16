@@ -23,7 +23,8 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import org.mindrot.jbcrypt.BCrypt;
+import at.favre.lib.crypto.bcrypt.BCrypt;
+import at.favre.lib.crypto.bcrypt.LongPasswordStrategies;
 
 /**
  * Gestiona el hashing y verificación de contraseñas de forma segura.
@@ -49,6 +50,15 @@ public class Autentificacion {
      */
     private static final int BCRYPT_ROUNDS = 12;
 
+    /**
+     * Las contraseñas de más de 72 bytes se truncan, igual que hacía jBCrypt:
+     * así los hashes ya guardados siguen verificándose.
+     */
+    private static final BCrypt.Hasher HASHER = BCrypt.with(BCrypt.Version.VERSION_2A,
+            LongPasswordStrategies.truncate(BCrypt.Version.VERSION_2A));
+    private static final BCrypt.Verifyer VERIFIER = BCrypt.verifyer(BCrypt.Version.VERSION_2A,
+            LongPasswordStrategies.truncate(BCrypt.Version.VERSION_2A));
+
     // ─────────────────────────────────────────────────────────────────────────
     // API pública
     // ─────────────────────────────────────────────────────────────────────────
@@ -64,7 +74,7 @@ public class Autentificacion {
         if (password == null || password.isEmpty()) {
             return null;
         }
-        return BCrypt.hashpw(password, BCrypt.gensalt(BCRYPT_ROUNDS));
+        return HASHER.hashToString(BCRYPT_ROUNDS, password.toCharArray());
     }
 
     /**
@@ -112,7 +122,7 @@ public class Autentificacion {
      */
     private static boolean checkBcrypt(String password, String bcryptHash) {
         try {
-            return BCrypt.checkpw(password, bcryptHash);
+            return VERIFIER.verify(password.toCharArray(), bcryptHash.toCharArray()).verified;
         } catch (IllegalArgumentException e) {
             // Hash malformado
             LOGGER.log(Level.WARNING, "Hash BCrypt malformado al verificar contraseña.", e);
