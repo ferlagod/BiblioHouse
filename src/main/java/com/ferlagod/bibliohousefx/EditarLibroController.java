@@ -157,14 +157,9 @@ public class EditarLibroController {
                     rutaArchivoDigitalActual = file.getAbsolutePath();
                     actualizarVistaArchivoDigital();
 
-                    // Intentar extraer portada del ebook
-                    Libro temp = EbookMetadataService.extraerMetadatos(file, this.rutaUsuario);
-                    if (temp != null && temp.getPortadaURL() != null && !temp.getPortadaURL().isEmpty()) {
-                        descartarPortadaTemporal();
-                        rutaPortadaActual = temp.getPortadaURL();
-                        portadaExtraidaTemporal = rutaPortadaActual;
-                        com.bibliohouse.utils.ImageLoader.load(rutaPortadaActual, imgPortada, 300, 450);
-                    }
+                    // Intentar extraer portada del ebook (en segundo plano: un
+                    // PDF o EPUB grande bloqueaba la ventana)
+                    extraerPortadaEnSegundoPlano(file);
                     success = true;
                 } else {
                     // Verificamos de forma sencilla si es una imagen por la extensión
@@ -418,36 +413,57 @@ public class EditarLibroController {
 
         libro.setReseña(txtResena.getText());
 
-        if (this.rutaUsuario != null && !this.rutaUsuario.isEmpty()) {
-            rutaPortadaActual = com.bibliohouse.utils.ImageLoader.hacerPortadaLocalOffline(
-                    rutaPortadaActual,
-                    libro.getId(),
-                    this.rutaUsuario
-            );
+        // Descargar la portada y copiar el e-book pueden tardar (red, archivos
+        // grandes): se hace en segundo plano con la ventana bloqueada.
+        final String portadaOrigen = rutaPortadaActual;
+        final String ebookOrigen = rutaArchivoDigitalActual;
+        final boolean poseido = chkPoseido.isSelected();
+        final javafx.scene.Parent raiz = txtTitulo.getScene().getRoot();
+        raiz.setDisable(true);
+        javafx.concurrent.Task<String[]> copia = new javafx.concurrent.Task<>() {
+            @Override
+            protected String[] call() {
+                String portada = portadaOrigen;
+                String ebook = ebookOrigen;
+                if (rutaUsuario != null && !rutaUsuario.isEmpty()) {
+                    portada = com.bibliohouse.utils.ImageLoader.hacerPortadaLocalOffline(portada, libro.getId(), rutaUsuario);
+                    ebook = com.bibliohouse.logic.EbookMetadataService.hacerEbookLocalOffline(ebook, libro.getId(), rutaUsuario);
+                }
+                return new String[]{portada, ebook};
+            }
+        };
+        copia.setOnSucceeded(ev -> {
+            String[] rutas = copia.getValue();
+            finalizarGuardado(rutas[0], rutas[1], poseido);
+        });
+        copia.setOnFailed(ev -> {
+            LOGGER.log(java.util.logging.Level.WARNING, "No se pudieron copiar los archivos del libro", copia.getException());
+            // Se guarda igualmente con las rutas originales
+            finalizarGuardado(portadaOrigen, ebookOrigen, poseido);
+        });
+        com.bibliohouse.utils.Hilos.ejecutar(copia);
+    }
 
-            rutaArchivoDigitalActual = com.bibliohouse.logic.EbookMetadataService.hacerEbookLocalOffline(
-                    rutaArchivoDigitalActual,
-                    libro.getId(),
-                    this.rutaUsuario
-            );
-        }
+    /**
+     * Último paso del guardado, en el hilo FX, con las rutas ya copiadas a la
+     * carpeta del usuario.
+     */
+    private void finalizarGuardado(String portada, String ebook, boolean poseido) {
+        rutaPortadaActual = portada;
+        rutaArchivoDigitalActual = ebook;
         if (portadaExtraidaTemporal != null && !portadaExtraidaTemporal.equals(rutaPortadaActual)) {
             descartarPortadaTemporal();
         }
         portadaExtraidaTemporal = null;
 
-        // Guardar portada
         libro.setPortadaURL(rutaPortadaActual);
-
-        // Guardar poseído
-        libro.setPoseido(chkPoseido.isSelected());
-
-        // Guardar archivo digital
+        libro.setPoseido(poseido);
         libro.setRutaArchivoDigital(rutaArchivoDigitalActual);
         libro.setEsDigital(rutaArchivoDigitalActual != null && !rutaArchivoDigitalActual.isEmpty());
 
         libro.marcarModificado();
         guardado = true;
+        txtTitulo.getScene().getRoot().setDisable(false);
         cerrar();
     }
 
@@ -461,6 +477,27 @@ public class EditarLibroController {
         guardado = false;
         descartarPortadaTemporal();
         cerrar();
+    }
+
+    /**
+     * Extrae la portada de un e-book fuera del hilo FX y la muestra al
+     * terminar.
+     */
+    private void extraerPortadaEnSegundoPlano(File file) {
+        final String ruta = this.rutaUsuario;
+        com.bibliohouse.utils.Hilos.ejecutar(() -> {
+            Libro temp = EbookMetadataService.extraerMetadatos(file, ruta);
+            String portada = temp != null ? temp.getPortadaURL() : null;
+            if (portada == null || portada.isEmpty()) {
+                return;
+            }
+            javafx.application.Platform.runLater(() -> {
+                descartarPortadaTemporal();
+                rutaPortadaActual = portada;
+                portadaExtraidaTemporal = portada;
+                com.bibliohouse.utils.ImageLoader.load(rutaPortadaActual, imgPortada, 300, 450);
+            });
+        });
     }
 
     /**
@@ -604,13 +641,7 @@ public class EditarLibroController {
 
             // Si la portada está vacía, intentar extraerla del ebook
             if (rutaPortadaActual == null || rutaPortadaActual.isEmpty()) {
-                com.bibliohouse.logic.Libro temp = EbookMetadataService.extraerMetadatos(file, this.rutaUsuario);
-                if (temp != null && temp.getPortadaURL() != null && !temp.getPortadaURL().isEmpty()) {
-                    descartarPortadaTemporal();
-                    rutaPortadaActual = temp.getPortadaURL();
-                    portadaExtraidaTemporal = rutaPortadaActual;
-                    com.bibliohouse.utils.ImageLoader.load(rutaPortadaActual, imgPortada, 300, 450);
-                }
+                extraerPortadaEnSegundoPlano(file);
             }
         }
     }

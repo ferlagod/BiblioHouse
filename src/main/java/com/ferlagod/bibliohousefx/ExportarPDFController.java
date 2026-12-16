@@ -417,7 +417,8 @@ public class ExportarPDFController {
 
         // Exportar en hilo separado para no bloquear la UI
         File finalDestino = archivoDestino;
-        new Thread(() -> {
+        // Hilo daemon del pool común: no impide cerrar la aplicación
+        com.bibliohouse.utils.Hilos.ejecutar(() -> {
             ServicioExportarPdf pdfService = new ServicioExportarPdf();
             boolean exito = pdfService.exportarLibrosPDF(librosFiltrados, librosPorEstanteria,
                     finalDestino, criteriosFiltro);
@@ -439,7 +440,7 @@ public class ExportarPDFController {
                             Alert.AlertType.ERROR);
                 }
             });
-        }).start();
+        });
     }
 
     /**

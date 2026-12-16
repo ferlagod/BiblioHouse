@@ -411,12 +411,20 @@ public class GestionLibrosController {
             nuevoLibro.setOrdenEnSerie(orden);
         }
 
-        // Guardar portada en local offline
-        String rutaLocal = ImageLoader.hacerPortadaLocalOffline(
-                nuevoLibro.getPortadaURL(),
-                nuevoLibro.getId(),
-                this.rutaUsuario);
-        nuevoLibro.setPortadaURL(rutaLocal);
+        // Guardar portada en local offline (en segundo plano: puede ser una
+        // descarga y antes congelaba la ventana)
+        final String portadaOrigen = nuevoLibro.getPortadaURL();
+        final String rutaUsuarioCopia = this.rutaUsuario;
+        com.bibliohouse.utils.Hilos.ejecutar(() -> {
+            String rutaLocal = ImageLoader.hacerPortadaLocalOffline(portadaOrigen, nuevoLibro.getId(), rutaUsuarioCopia);
+            if (rutaLocal != null && !rutaLocal.equals(portadaOrigen)) {
+                Platform.runLater(() -> {
+                    nuevoLibro.setPortadaURL(rutaLocal);
+                    nuevoLibro.marcarModificado();
+                    AppEventBus.getInstance().publish(new AppEventBus.LibroModificadoEvent(nuevoLibro, false));
+                });
+            }
+        });
 
         // Asignar estantería
         List<String> allShelves = jsonManager != null ? jsonManager.cargarEstanterias() : new ArrayList<>();
@@ -461,10 +469,8 @@ public class GestionLibrosController {
         if (listaLibrosCompleta != null) {
             listaLibrosCompleta.add(nuevoLibro);
         }
-        if (jsonManager != null && listaLibrosCompleta != null) {
-            jsonManager.guardarLibros(listaLibrosCompleta);
-        }
-
+        // El guardado lo hace en segundo plano el controlador principal al
+        // recibir el evento.
         AppEventBus.getInstance().publish(new AppEventBus.LibroModificadoEvent(nuevoLibro, true));
         AppEventBus.getInstance().publish(new AppEventBus.StatusMessageEvent(LanguageManager.getString("ui.libro_anadido", "Libro añadido: ") + titulo));
         limpiarCamposManuales();

@@ -116,4 +116,21 @@ class TestFusionSincronizacion {
         assertTrue(NextCloudSyncService.haCambiadoEnRemoto(res, local, "\"v1\""));
         assertFalse(NextCloudSyncService.haCambiadoEnRemoto(res, local, "\"v2\""));
     }
+
+    @Test
+    void testAplicarSagasRespetaLasAsignadasPorElUsuario() {
+        Libro sinSaga = new Libro();
+        Libro yaAsignado = new Libro();
+        yaAsignado.setSerie("Elegida por mí");
+        Libro api = new Libro();
+        api.setSerie("Saga API");
+        api.setOrdenEnSerie(2);
+        Map<Libro, Libro> encontrados = new java.util.LinkedHashMap<>();
+        encontrados.put(sinSaga, api);
+        encontrados.put(yaAsignado, api);
+        assertEquals(1, BusquedaSagas.aplicarSagas(encontrados));
+        assertEquals("Saga API", sinSaga.getSerie());
+        assertEquals(2, sinSaga.getOrdenEnSerie());
+        assertEquals("Elegida por mí", yaAsignado.getSerie());
+    }
 }

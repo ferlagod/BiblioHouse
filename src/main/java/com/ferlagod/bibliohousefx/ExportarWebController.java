@@ -432,7 +432,8 @@ public class ExportarWebController {
         String finalNombre = nombreBiblioteca;
         ServicioExportarWeb.ModoAgrupacion finalModo = modo;
 
-        new Thread(() -> {
+        // Hilo daemon del pool común: no impide cerrar la aplicación
+        com.bibliohouse.utils.Hilos.ejecutar(() -> {
             ServicioExportarWeb webService = new ServicioExportarWeb();
             boolean exito = webService.exportarCatalogoWeb(librosFiltrados, finalDestino,
                     finalNombre, finalModo);
@@ -453,7 +454,7 @@ public class ExportarWebController {
                             Alert.AlertType.ERROR);
                 }
             });
-        }).start();
+        });
     }
 
     /**

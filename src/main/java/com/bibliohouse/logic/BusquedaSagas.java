@@ -18,6 +18,10 @@
 package com.bibliohouse.logic;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
@@ -36,6 +40,9 @@ import javafx.scene.control.ProgressBar;
  * @version 2.3
  */
 public class BusquedaSagas {
+
+    private static final long TIMEOUT_API_SEGUNDOS = 15;
+
 
     /**
      * Busca y asigna sagas a los libros que no tienen serie asignada.Muestra un
@@ -74,7 +81,9 @@ public class BusquedaSagas {
         dialogo.show();
 
         Thread hilo = new Thread(() -> {
-            int actualizados = 0;
+            // Los libros son objetos del modelo que la UI está mostrando: aquí
+            // solo se consulta la red y los cambios se aplican en el hilo FX.
+            Map<Libro, Libro> encontrados = new LinkedHashMap<>();
             for (Libro libro : librosSinSaga) {
                 // Intentamos por Título + Autor
                 String query = libro.getTitulo() + (libro.getAutor() != null ? " " + libro.getAutor() : "");
@@ -86,10 +95,7 @@ public class BusquedaSagas {
                 }
 
                 if (apiLibro != null && apiLibro.getSerie() != null && !apiLibro.getSerie().isEmpty()) {
-                    libro.setSerie(apiLibro.getSerie());
-                    libro.setOrdenEnSerie(apiLibro.getOrdenEnSerie());
-                    libro.marcarModificado();
-                    actualizados++;
+                    encontrados.put(libro, apiLibro);
                 }
 
                 try {
@@ -100,10 +106,13 @@ public class BusquedaSagas {
                 }
             }
 
-            final int totalAct = actualizados;
             Platform.runLater(() -> {
-                // 1. GUARDADO FORZOSO: Guardamos la lista completa en el archivo JSON
-                jsonManager.guardarLibros(listaLibros);
+                int totalAct = aplicarSagas(encontrados);
+                // 1. Guardado en segundo plano (antes bloqueaba la ventana)
+                if (totalAct > 0) {
+                    List<Libro> copia = new ArrayList<>(listaLibros);
+                    com.bibliohouse.utils.Hilos.ejecutar(() -> jsonManager.guardarLibros(copia));
+                }
 
                 dialogo.getDialogPane().getButtonTypes().add(ButtonType.OK);
                 dialogo.close();
@@ -121,6 +130,29 @@ public class BusquedaSagas {
     }
 
     /**
+     * Aplica (en el hilo FX) las sagas encontradas a los libros del modelo.
+     *
+     * @param encontrados libro local → resultado de la API con saga.
+     * @return número de libros actualizados.
+     */
+    static int aplicarSagas(Map<Libro, Libro> encontrados) {
+        int actualizados = 0;
+        for (Map.Entry<Libro, Libro> e : encontrados.entrySet()) {
+            Libro libro = e.getKey();
+            Libro api = e.getValue();
+            // Si el usuario asignó una saga mientras tanto, se respeta
+            if (libro.getSerie() != null && !libro.getSerie().isBlank()) {
+                continue;
+            }
+            libro.setSerie(api.getSerie());
+            libro.setOrdenEnSerie(api.getOrdenEnSerie());
+            libro.marcarModificado();
+            actualizados++;
+        }
+        return actualizados;
+    }
+
+    /**
      * Busca información de saga para un libro en Google Books y OpenLibrary.
      *
      * @param query El ISBN o título del libro a buscar.
@@ -129,12 +161,21 @@ public class BusquedaSagas {
      */
     private Libro buscarSagaEnApisSilencioso(String query) {
         try {
-            var f1 = CompletableFuture.supplyAsync(() -> GoogleBooksCliente.buscarLibros(query));
-            var f2 = CompletableFuture.supplyAsync(() -> OpenLibraryCliente.buscarLibros(query));
-            CompletableFuture.allOf(f1, f2).join();
+            // Con tope de espera: una API colgada ya no bloquea el proceso entero
+            var f1 = CompletableFuture.supplyAsync(() -> GoogleBooksCliente.buscarLibros(query))
+                    .exceptionally(e -> List.of())
+                    .completeOnTimeout(List.of(), TIMEOUT_API_SEGUNDOS, TimeUnit.SECONDS);
+            var f2 = CompletableFuture.supplyAsync(() -> OpenLibraryCliente.buscarLibros(query))
+                    .exceptionally(e -> List.of())
+                    .completeOnTimeout(List.of(), TIMEOUT_API_SEGUNDOS, TimeUnit.SECONDS);
 
-            List<Libro> resultados = f1.get();
-            resultados.addAll(f2.get());
+            List<Libro> resultados = new ArrayList<>();
+            if (f1.get() != null) {
+                resultados.addAll(f1.get());
+            }
+            if (f2.get() != null) {
+                resultados.addAll(f2.get());
+            }
 
             return resultados.stream()
                     .filter(l -> l.getSerie() != null && !l.getSerie().isEmpty())

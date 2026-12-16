@@ -1650,7 +1650,19 @@ public class PrimaryController implements Initializable {
 
         File archivoSeleccionado = fileChooser.showOpenDialog(getWindow());
         if (archivoSeleccionado != null) {
-            List<Libro> librosImportados = com.bibliohouse.logic.ImportadorCSV.importar(archivoSeleccionado);
+            // Leer y parsear el CSV fuera del hilo FX: un archivo grande
+            // congelaba la ventana.
+            AppEventBus.getInstance().publish(new AppEventBus.StatusMessageEvent(
+                    LanguageManager.getString("ui.importacion_csv", "Importación CSV") + "…"));
+            com.bibliohouse.utils.Hilos.ejecutar(() -> {
+                List<Libro> leidos = com.bibliohouse.logic.ImportadorCSV.importar(archivoSeleccionado);
+                Platform.runLater(() -> confirmarImportacionCSV(leidos));
+            });
+        }
+    }
+
+    private void confirmarImportacionCSV(List<Libro> librosImportados) {
+        {
             if (librosImportados == null || librosImportados.isEmpty()) {
                 mostrarAlertaPublic(LanguageManager.getString("ui.importacion_csv", "Importación CSV"), LanguageManager.getString("ui.no_se_encontraron_libros_validos_en", "No se encontraron libros válidos en el archivo."));
                 return;
@@ -1666,7 +1678,10 @@ public class PrimaryController implements Initializable {
                 for (Libro nuevo : librosImportados) {
                     boolean existe = listaLibrosCompleta.stream().anyMatch(l
                             -> (nuevo.getIsbn() != null && !nuevo.getIsbn().isEmpty() && nuevo.getIsbn().equals(l.getIsbn()))
-                            || (nuevo.getTitulo().equalsIgnoreCase(l.getTitulo()) && nuevo.getAutor().equalsIgnoreCase(l.getAutor())));
+                            || (nuevo.getTitulo() != null && nuevo.getTitulo().equalsIgnoreCase(l.getTitulo())
+                            && java.util.Objects.equals(
+                                    nuevo.getAutor() == null ? "" : nuevo.getAutor().toLowerCase(java.util.Locale.ROOT),
+                                    l.getAutor() == null ? "" : l.getAutor().toLowerCase(java.util.Locale.ROOT))));
                     if (!existe) {
                         listaLibrosCompleta.add(nuevo);
                         anadidos++;
