@@ -76,11 +76,11 @@ public class OpenLibraryCliente {
 
     // Cliente HTTP compartido por defecto
     private static final HttpClient DEFAULT_CLIENT = HttpClient.newBuilder()
-            .followRedirects(HttpClient.Redirect.ALWAYS)
+            .followRedirects(HttpClient.Redirect.NORMAL)
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
-    private static HttpSender httpSender = req -> DEFAULT_CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
+    private static HttpSender httpSender = req -> DEFAULT_CLIENT.send(req, com.bibliohouse.utils.HttpSeguro.textoAcotado(com.bibliohouse.utils.HttpSeguro.MAX_RESPUESTA_API));
 
     /**
      * Permite inyectar un despachador HTTP personalizado para pruebas unitarias
@@ -90,7 +90,7 @@ public class OpenLibraryCliente {
      * el cliente estándar.
      */
     public static void setHttpSender(HttpSender customSender) {
-        httpSender = (customSender != null) ? customSender : req -> DEFAULT_CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
+        httpSender = (customSender != null) ? customSender : req -> DEFAULT_CLIENT.send(req, com.bibliohouse.utils.HttpSeguro.textoAcotado(com.bibliohouse.utils.HttpSeguro.MAX_RESPUESTA_API));
     }
 
     /**
@@ -139,7 +139,7 @@ public class OpenLibraryCliente {
             if (response.statusCode() != 200) {
                 LOGGER.log(Level.WARNING,
                         "La API de OpenLibrary devolvió un código de estado no exitoso: {0}. Cuerpo: {1}",
-                        new Object[]{response.statusCode(), response.body()});
+                        new Object[]{response.statusCode(), com.bibliohouse.utils.HttpSeguro.truncar(response.body(), 300)});
                 return librosEncontrados;
             }
 

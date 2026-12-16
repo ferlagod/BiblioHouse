@@ -58,7 +58,7 @@ public class BusquedaService {
     }
 
     private static final java.net.http.HttpClient HTTP_CLIENT = java.net.http.HttpClient.newBuilder()
-            .followRedirects(java.net.http.HttpClient.Redirect.ALWAYS)
+            .followRedirects(java.net.http.HttpClient.Redirect.NORMAL)
             .connectTimeout(java.time.Duration.ofSeconds(5))
             .build();
 

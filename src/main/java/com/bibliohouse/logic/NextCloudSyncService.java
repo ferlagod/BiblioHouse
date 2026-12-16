@@ -179,7 +179,7 @@ public class NextCloudSyncService {
             try {
                 sardine.list(url);
                 davBaseUrl = url;
-                LOGGER.log(Level.INFO, "Endpoint WebDAV detectado: {0}", davBaseUrl);
+                LOGGER.log(Level.INFO, "Endpoint WebDAV detectado: {0}", ocultarUsuario(davBaseUrl));
                 return davBaseUrl;
             } catch (IOException e) {
                 LOGGER.log(Level.FINE, "Candidato WebDAV no disponible ({0}): {1}",
@@ -221,7 +221,7 @@ public class NextCloudSyncService {
         try {
             davBaseUrl = null;
             resolverDavBase(sardine);
-            LOGGER.log(Level.INFO, "Test de conexión NextCloud exitoso: {0}", davBaseUrl);
+            LOGGER.log(Level.INFO, "Test de conexión NextCloud exitoso: {0}", ocultarUsuario(davBaseUrl));
             return null;
         } catch (IOException e) {
             String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
@@ -335,6 +335,21 @@ public class NextCloudSyncService {
     }
 
     /**
+     * Tamaño máximo de un archivo de datos JSON descargado de NextCloud.
+     */
+    private static final int MAX_BYTES_ARCHIVO_DATOS = 200 * 1024 * 1024;
+
+    /**
+     * Oculta el nombre de usuario de una URL WebDAV antes de registrarla.
+     */
+    static String ocultarUsuario(String url) {
+        if (url == null) {
+            return "";
+        }
+        return url.replaceAll("(/remote\\.php/dav/files/)[^/]+", "$1***");
+    }
+
+    /**
      * Sincroniza un archivo JSON de datos. Los fusionables se combinan con la
      * versión remota y, si el resultado difiere de lo que hay en la nube, se
      * sube. El resto se sube (en subida) o se descarga si el remoto es más
@@ -350,7 +365,7 @@ public class NextCloudSyncService {
         byte[] remotoBytes = null;
         if (remoteRes != null) {
             try (InputStream in = sardine.get(remoteFileUrl)) {
-                remotoBytes = in.readAllBytes();
+                remotoBytes = com.bibliohouse.utils.HttpSeguro.leerAcotado(in, MAX_BYTES_ARCHIVO_DATOS);
             }
         }
 

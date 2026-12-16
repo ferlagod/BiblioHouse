@@ -49,7 +49,7 @@ public class GoogleBooksCliente {
     private static final String API_BASE_URL = "https://www.googleapis.com/books/v1/volumes";
     // Cliente HTTP compartido: reutiliza conexiones TCP (HTTP/2 multiplexing)
     private static final HttpClient CLIENT = HttpClient.newBuilder()
-            .followRedirects(HttpClient.Redirect.ALWAYS)
+            .followRedirects(HttpClient.Redirect.NORMAL)
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
@@ -87,7 +87,7 @@ public class GoogleBooksCliente {
                     .build();
 
             // Enviar petición y obtener respuesta
-            HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = CLIENT.send(request, com.bibliohouse.utils.HttpSeguro.textoAcotado(com.bibliohouse.utils.HttpSeguro.MAX_RESPUESTA_API));
 
             if (response.statusCode() != 200) {
                 LOGGER.log(Level.WARNING, "La API de Google Books devolvió error: {0}", response.statusCode());

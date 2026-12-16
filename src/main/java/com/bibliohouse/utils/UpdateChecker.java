@@ -88,10 +88,11 @@ public class UpdateChecker {
                         .uri(URI.create(API_URL))
                         .header("Accept", "application/vnd.github+json")
                         .header("User-Agent", "BiblioHouse-App")
+                        .timeout(java.time.Duration.ofSeconds(10))
                         .GET()
                         .build();
 
-                HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> response = client.send(request, HttpSeguro.textoAcotado(512 * 1024));
 
                 if (response.statusCode() == 200) {
                     // Forgejo también devuelve "tag_name": "1.6" o "v1.6"

@@ -58,7 +58,7 @@ public class InventaireCliente {
      * Cliente HTTP compartido: reutiliza conexiones TCP (HTTP/2 multiplexing).
      */
     private static final HttpClient CLIENT = HttpClient.newBuilder()
-            .followRedirects(HttpClient.Redirect.ALWAYS)
+            .followRedirects(HttpClient.Redirect.NORMAL)
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
@@ -88,13 +88,13 @@ public class InventaireCliente {
                     .build();
 
             // Enviar petición y obtener respuesta
-            HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = CLIENT.send(request, com.bibliohouse.utils.HttpSeguro.textoAcotado(com.bibliohouse.utils.HttpSeguro.MAX_RESPUESTA_API));
 
             // Comprobar que la respuesta es OK (código 200)
             if (response.statusCode() != 200) {
                 LOGGER.log(Level.WARNING,
                         "La API de Inventaire.io devolvió un código de estado no exitoso: {0}. Cuerpo: {1}",
-                        new Object[]{response.statusCode(), response.body()});
+                        new Object[]{response.statusCode(), com.bibliohouse.utils.HttpSeguro.truncar(response.body(), 300)});
                 return librosEncontrados;
             }
 

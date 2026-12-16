@@ -207,8 +207,8 @@ public class ImageLoader {
     }
 
     private static final java.net.http.HttpClient HTTP_CLIENT = java.net.http.HttpClient.newBuilder()
-            // NORMAL: sigue redirecciones salvo de HTTPS a HTTP (sin degradar a texto plano)
-            .followRedirects(java.net.http.HttpClient.Redirect.NORMAL)
+            // Las redirecciones se siguen a mano para validar cada destino (SSRF)
+            .followRedirects(java.net.http.HttpClient.Redirect.NEVER)
             .connectTimeout(java.time.Duration.ofSeconds(10))
             .build();
 
@@ -261,10 +261,53 @@ public class ImageLoader {
         return null;
     }
 
+    private static final int MAX_REDIRECCIONES = 5;
+
+    /**
+     * Pide una imagen siguiendo como máximo {@link #MAX_REDIRECCIONES}
+     * redirecciones. Cada destino debe ser un host público (nunca loopback,
+     * red local ni metadatos de la nube) y no se permite pasar de HTTPS a HTTP.
+     *
+     * @return Respuesta final, o null si algún destino no está permitido.
+     */
+    private static java.net.http.HttpResponse<java.io.InputStream> enviarConRedireccionesSeguras(java.net.URI uri)
+            throws IOException, InterruptedException {
+        java.net.URI actual = uri;
+        for (int i = 0; i <= MAX_REDIRECCIONES; i++) {
+            if (!HttpSeguro.esDestinoPublico(actual)) {
+                return null;
+            }
+            java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder()
+                    .uri(actual)
+                    .timeout(java.time.Duration.ofSeconds(10))
+                    .header("User-Agent", "BiblioHouse/" + UpdateChecker.getVersionActual() + " (+https://github.com/ferlagod/BiblioHouse)")
+                    .header("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8")
+                    .GET()
+                    .build();
+            java.net.http.HttpResponse<java.io.InputStream> response = HTTP_CLIENT.send(request,
+                    java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+            int codigo = response.statusCode();
+            if (codigo < 300 || codigo >= 400 || codigo == 304) {
+                return response;
+            }
+            response.body().close();
+            String destino = response.headers().firstValue("Location").orElse(null);
+            if (destino == null) {
+                return null;
+            }
+            java.net.URI siguiente = actual.resolve(destino);
+            if ("https".equalsIgnoreCase(actual.getScheme()) && !"https".equalsIgnoreCase(siguiente.getScheme())) {
+                return null;
+            }
+            actual = siguiente;
+        }
+        return null;
+    }
+
     /**
      * Descarga de forma segura y fiable una imagen web a un archivo destino
-     * utilizando HttpClient con redirección automática y User-Agent de
-     * navegador.
+     * solo desde hosts públicos, con redirecciones validadas y tamaño
+     * máximo.
      *
      * @param url URL de la imagen.
      * @param archivoDestino Archivo local donde se guardará.
@@ -275,15 +318,10 @@ public class ImageLoader {
             return false;
         }
         try {
-            java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder()
-                    .uri(java.net.URI.create(url))
-                    .timeout(java.time.Duration.ofSeconds(10))
-                    .header("User-Agent", "BiblioHouse/" + UpdateChecker.getVersionActual() + " (+https://github.com/ferlagod/BiblioHouse)")
-                    .header("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8")
-                    .GET()
-                    .build();
-
-            java.net.http.HttpResponse<java.io.InputStream> response = HTTP_CLIENT.send(request, java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+            java.net.http.HttpResponse<java.io.InputStream> response = enviarConRedireccionesSeguras(java.net.URI.create(url));
+            if (response == null) {
+                return false;
+            }
             try (java.io.InputStream cuerpo = response.body()) {
                 if (response.statusCode() < 200 || response.statusCode() >= 300) {
                     return false;
