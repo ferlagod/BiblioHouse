@@ -17,6 +17,8 @@
  */
 package com.bibliohouse.utils;
 
+import java.util.List;
+import java.io.IOException;
 import java.awt.AWTException;
 import java.awt.Image;
 import java.awt.SystemTray;
@@ -87,6 +89,53 @@ public class SystemNotificationService {
     }
 
     /**
+     * Comando de macOS. Título y mensaje se pasan como argumentos del script
+     * ({@code on run argv}), nunca interpolados en el código AppleScript: un
+     * texto con comillas o terminado en barra invertida no puede inyectar
+     * código.
+     *
+     * @param titulo Título.
+     * @param mensaje Mensaje.
+     * @return Comando para {@link ProcessBuilder}.
+     */
+    static List<String> comandoMac(String titulo, String mensaje) {
+        return List.of("osascript",
+                "-e", "on run argv",
+                "-e", "display notification (item 2 of argv) with title (item 1 of argv)",
+                "-e", "end run",
+                titulo, mensaje);
+    }
+
+    /**
+     * Comando de Linux. {@code --} evita que un texto que empiece por '-' se
+     * interprete como una opción de notify-send.
+     *
+     * @param titulo Título.
+     * @param mensaje Mensaje.
+     * @return Comando para {@link ProcessBuilder}.
+     */
+    static List<String> comandoLinux(String titulo, String mensaje) {
+        return List.of("notify-send", "--", titulo, mensaje);
+    }
+
+    private static void lanzarProceso(List<String> comando, String nombreHilo) {
+        Thread t = new Thread(() -> {
+            try {
+                Process p = new ProcessBuilder(comando).start();
+                if (!p.waitFor(2, TimeUnit.SECONDS)) {
+                    p.destroyForcibly();
+                }
+            } catch (IOException e) {
+                LOGGER.log(Level.FINE, "No se pudo mostrar la notificación nativa: {0}", e.getMessage());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, nombreHilo);
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /**
      * Envía una notificación nativa al sistema operativo.
      *
      * @param titulo Título de la notificación.
@@ -98,39 +147,16 @@ public class SystemNotificationService {
             initialize();
         }
         String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
-        String safeTitulo = (titulo != null ? titulo : "BiblioHouse").replace("\"", "'");
-        String safeMensaje = (mensaje != null ? mensaje : "").replace("\"", "'");
+        String textoTitulo = titulo != null ? titulo : "BiblioHouse";
+        String textoMensaje = mensaje != null ? mensaje : "";
 
         if (os.contains("mac")) {
-            Thread t = new Thread(() -> {
-                try {
-                    String script = String.format("display notification \"%s\" with title \"%s\"", safeMensaje, safeTitulo);
-                    Process p = new ProcessBuilder("osascript", "-e", script).start();
-                    p.waitFor(2, TimeUnit.SECONDS);
-                    if (p.isAlive()) {
-                        p.destroyForcibly();
-                    }
-                } catch (Throwable ignored) {
-                }
-            }, "NativeNotification-Mac");
-            t.setDaemon(true);
-            t.start();
+            lanzarProceso(comandoMac(textoTitulo, textoMensaje), "NativeNotification-Mac");
             return;
         }
 
         if (os.contains("linux")) {
-            Thread t = new Thread(() -> {
-                try {
-                    Process p = new ProcessBuilder("notify-send", safeTitulo, safeMensaje).start();
-                    p.waitFor(2, TimeUnit.SECONDS);
-                    if (p.isAlive()) {
-                        p.destroyForcibly();
-                    }
-                } catch (Throwable ignored) {
-                }
-            }, "NativeNotification-Linux");
-            t.setDaemon(true);
-            t.start();
+            lanzarProceso(comandoLinux(textoTitulo, textoMensaje), "NativeNotification-Linux");
             return;
         }
 
