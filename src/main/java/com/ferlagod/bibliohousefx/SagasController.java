@@ -68,6 +68,10 @@ public class SagasController {
     private Map<String, List<Libro>> sagasMap;
     private List<Libro> listaLibrosPrincipal;
     private Runnable onDatosCambiados;
+    // Instancia única: una referencia a método nueva en cada llamada nunca
+    // retiraría el listener anterior y se acumularían duplicados.
+    private final javafx.beans.value.ChangeListener<String> listenerSeleccion = this::cambioSeleccionListener;
+    private boolean listenerRegistrado;
 
     // -----------------------------------------------------------------------
     //  Inicialización pública
@@ -104,15 +108,23 @@ public class SagasController {
      */
     private void actualizarVistaLateral() {
         // Agrupar libros por saga normalizada
+        if (listaLibrosPrincipal == null) {
+            listaLibrosPrincipal = new java.util.ArrayList<>();
+        }
         Map<String, List<Libro>> agrupadoNormalizado = listaLibrosPrincipal.stream()
-                .filter(l -> l.getSerie() != null && !l.getSerie().trim().isEmpty())
+                .filter(l -> l != null && l.getSerie() != null && !l.getSerie().trim().isEmpty())
                 .collect(Collectors.groupingBy(l -> com.bibliohouse.utils.ProcesadorSagas.normalizar(l.getSerie())));
 
         // Crear mapa de sagas con nombres originales
         sagasMap = agrupadoNormalizado.values().stream()
                 .collect(Collectors.toMap(
                         lista -> lista.get(0).getSerie().trim(),
-                        lista -> lista
+                        lista -> lista,
+                        (a, b) -> {
+                            List<Libro> union = new java.util.ArrayList<>(a);
+                            union.addAll(b);
+                            return union;
+                        }
                 ));
 
         // Ordenar y actualizar la lista de sagas
@@ -125,8 +137,10 @@ public class SagasController {
         listaSagas.setCellFactory(lv -> new SagaListCell());
 
         // Configurar listener para cambios de selección
-        listaSagas.getSelectionModel().selectedItemProperty().removeListener(this::cambioSeleccionListener);
-        listaSagas.getSelectionModel().selectedItemProperty().addListener(this::cambioSeleccionListener);
+        if (!listenerRegistrado) {
+            listaSagas.getSelectionModel().selectedItemProperty().addListener(listenerSeleccion);
+            listenerRegistrado = true;
+        }
     }
 
     /**
