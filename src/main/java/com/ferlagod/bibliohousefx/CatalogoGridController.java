@@ -1563,16 +1563,19 @@ public class CatalogoGridController {
         if (consulta == null || consulta.isEmpty()) {
             return true;
         }
-        if (TextoUtil.contiene(l.getTitulo(), consulta)
-                || TextoUtil.contiene(l.getAutor(), consulta)
-                || TextoUtil.contiene(l.getGenero(), consulta)
-                || TextoUtil.contiene(l.getSerie(), consulta)
-                || TextoUtil.contiene(l.getEditorial(), consulta)) {
+        // Texto ya normalizado y cacheado en el libro: la búsqueda es un simple
+        // contains por libro (los campos van separados por saltos de línea,
+        // así que una consulta nunca coincide "a caballo" entre dos campos)
+        String texto = l.getTextoBusqueda();
+        if (texto.contains(consulta)) {
             return true;
         }
         String isbnConsulta = consulta.replaceAll("[\\s-]", "");
-        return !isbnConsulta.isEmpty() && l.getIsbn() != null
-                && l.getIsbn().replaceAll("[\\s-]", "").toLowerCase(java.util.Locale.ROOT).contains(isbnConsulta);
+        if (isbnConsulta.isEmpty()) {
+            return false;
+        }
+        String isbn = texto.substring(texto.lastIndexOf('\n') + 1);
+        return isbn.contains(isbnConsulta);
     }
 
     /**

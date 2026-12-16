@@ -198,6 +198,21 @@ public class TestCatalogoGridPaginacion {
     }
 
     @Test
+    @DisplayName("El texto de búsqueda cacheado se actualiza al editar el libro y no mezcla campos")
+    public void testCacheBusquedaSeInvalida() {
+        Libro l = new Libro();
+        l.setTitulo("Dune");
+        l.setAutor("Herbert");
+        java.util.function.Predicate<String> busca = q -> CatalogoGridController.coincideBusqueda(l,
+                com.bibliohouse.utils.TextoUtil.normalizarBusqueda(q));
+        assertTrue(busca.test("dune"));
+        l.setTitulo("Fundación");
+        assertFalse(busca.test("dune"), "Tras editar ya no debe encontrarse por el título antiguo");
+        assertTrue(busca.test("fundacion"));
+        assertFalse(busca.test("fundacion herbert"), "Una consulta no coincide entre dos campos");
+    }
+
+    @Test
     @DisplayName("Las acciones rápidas se adaptan a cada libro")
     public void testAccionesRapidas() {
         CatalogoGridController controller = new CatalogoGridController();

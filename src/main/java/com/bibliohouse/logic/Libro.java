@@ -184,6 +184,33 @@ public class Libro {
         return titulo;
     }
 
+    // Texto de búsqueda ya normalizado (sin tildes, en minúsculas). No se
+    // guarda en el JSON; se invalida al cambiar cualquiera de sus campos.
+    private transient volatile String textoBusqueda;
+
+    /**
+     * Título, autor, género, serie, editorial e ISBN normalizados para
+     * búsquedas tolerantes a tildes y mayúsculas, separados por saltos de
+     * línea. Se calcula una vez y se reutiliza en cada búsqueda (antes se
+     * normalizaba cada campo de cada libro en cada pulsación).
+     *
+     * @return Texto normalizado; el ISBN va al final sin espacios ni guiones.
+     */
+    public String getTextoBusqueda() {
+        String t = textoBusqueda;
+        if (t == null) {
+            String isbnLimpio = isbn == null ? "" : isbn.replaceAll("[\\s-]", "").toLowerCase(java.util.Locale.ROOT);
+            t = com.bibliohouse.utils.TextoUtil.normalizarBusqueda(titulo) + "\n"
+                    + com.bibliohouse.utils.TextoUtil.normalizarBusqueda(autor) + "\n"
+                    + com.bibliohouse.utils.TextoUtil.normalizarBusqueda(genero) + "\n"
+                    + com.bibliohouse.utils.TextoUtil.normalizarBusqueda(serie) + "\n"
+                    + com.bibliohouse.utils.TextoUtil.normalizarBusqueda(editorial) + "\n"
+                    + isbnLimpio;
+            textoBusqueda = t;
+        }
+        return t;
+    }
+
     /**
      * Nos permite cambiar el título del libro por si nos equivocamos.
      *
@@ -191,6 +218,7 @@ public class Libro {
      */
     public void setTitulo(String titulo) {
         this.titulo = titulo;
+        textoBusqueda = null;
     }
 
     /**
@@ -209,6 +237,7 @@ public class Libro {
      */
     public void setAutor(String autor) {
         this.autor = autor;
+        textoBusqueda = null;
     }
 
     /**
@@ -227,6 +256,7 @@ public class Libro {
      */
     public void setEditorial(String editorial) {
         this.editorial = editorial;
+        textoBusqueda = null;
     }
 
     /**
@@ -263,6 +293,7 @@ public class Libro {
      */
     public void setGenero(String genero) {
         this.genero = genero;
+        textoBusqueda = null;
     }
 
     /**
@@ -281,6 +312,7 @@ public class Libro {
      */
     public void setIsbn(String isbn) {
         this.isbn = isbn;
+        textoBusqueda = null;
     }
 
     /**
@@ -505,6 +537,7 @@ public class Libro {
      */
     public void setSerie(String serie) {
         this.serie = serie;
+        textoBusqueda = null;
     }
 
     /**
