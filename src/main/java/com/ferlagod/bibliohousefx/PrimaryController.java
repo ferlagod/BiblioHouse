@@ -682,20 +682,10 @@ public class PrimaryController implements Initializable {
                         e.consume();
                     }
                 });
-                // Cmd+K / Ctrl+K -> Paleta de comandos global Spotlight/Raycast
-                scene.getAccelerators().put(KeyCombination.keyCombination("Shortcut+K"), this::abrirPaletaComandos);
-                // Cmd+, / Ctrl+, -> Preferencias y configuración
-                scene.getAccelerators().put(KeyCombination.keyCombination("Shortcut+,"), this::abrirConfiguracion);
-                // Cmd+N / Ctrl+N -> Añadir nuevo libro / Gestión de libros
-                scene.getAccelerators().put(KeyCombination.keyCombination("Shortcut+N"), this::irAGestionLibros);
+                // Shortcut+K, Shortcut+, Shortcut+N y F1 los registra el menú principal
+                // (primary.fxml); aquí solo los que no tienen entrada de menú.
                 // Cmd+F / Ctrl+F -> Buscar en la propia biblioteca (pestaña «Mis libros»).
-                // Antes llevaba a «Gestionar libros», que busca en internet.
-                scene.getAccelerators().put(KeyCombination.keyCombination("Shortcut+F"), () -> {
-                    seleccionarPestanaDirecta(0);
-                    if (catalogoGridController != null) {
-                        catalogoGridController.enfocarBusqueda();
-                    }
-                });
+                scene.getAccelerators().put(KeyCombination.keyCombination("Shortcut+F"), this::buscarEnBiblioteca);
                 // Cmd+L / Ctrl+L -> Pestaña Préstamos
                 scene.getAccelerators().put(KeyCombination.keyCombination("Shortcut+L"), () -> {
                     seleccionarPestanaDirecta(2);
@@ -719,6 +709,16 @@ public class PrimaryController implements Initializable {
     @FXML
     public void irAGestionLibros() {
         seleccionarPestanaDirecta(1);
+    }
+
+    /**
+     * Abre «Mis libros» y pone el foco en su buscador.
+     */
+    public void buscarEnBiblioteca() {
+        seleccionarPestanaDirecta(0);
+        if (catalogoGridController != null) {
+            catalogoGridController.enfocarBusqueda();
+        }
     }
 
     public void abrirEscaner() {
@@ -763,6 +763,10 @@ public class PrimaryController implements Initializable {
 
     public void buscarDuplicados() {
         buscarDuplicados(null);
+    }
+
+    public void mostrarAyudaManual() {
+        mostrarAyudaManual(null);
     }
 
     private void aplicarPreferenciasGuardadas() {

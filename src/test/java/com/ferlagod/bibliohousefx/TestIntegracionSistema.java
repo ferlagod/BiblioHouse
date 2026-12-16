@@ -82,9 +82,9 @@ public class TestIntegracionSistema {
     @DisplayName("PaletaComandosDialog.PaletaItem debe encapsular correctamente datos y acciones")
     public void testPaletaItemModel() {
         AtomicBoolean ejecutado = new AtomicBoolean(false);
-        PaletaItem item = new PaletaItem("🔍", "Buscar Duplicados", "Encontrar libros repetidos", "Cmd+D", () -> ejecutado.set(true));
+        PaletaItem item = new PaletaItem(org.kordamp.ikonli.feather.Feather.COPY, "Buscar Duplicados", "Encontrar libros repetidos", "Cmd+D", () -> ejecutado.set(true));
 
-        assertEquals("🔍", item.getIcono());
+        assertEquals(org.kordamp.ikonli.feather.Feather.COPY, item.getIcono());
         assertEquals("Buscar Duplicados", item.getTitulo());
         assertEquals("Encontrar libros repetidos", item.getSubtitulo());
         assertEquals("Cmd+D", item.getAtajo());
