@@ -102,6 +102,33 @@ public final class PdfFontHelper {
      * {@code contentStream.showText(texto)}.
      */
     public static String sanitizarTexto(String texto, PDFont font) {
+        return sanitizarTextoInterno(texto, font);
+    }
+
+    /**
+     * Recorta un texto a un máximo de caracteres visibles (puntos de código),
+     * añadiendo "..." si se recorta. A diferencia de {@code substring}, nunca
+     * parte un emoji ni otro carácter fuera del plano básico.
+     *
+     * @param texto Texto original; {@code null} se trata como vacío.
+     * @param max Número máximo de caracteres del resultado (incluidos los
+     * puntos suspensivos).
+     * @return Texto recortado.
+     */
+    public static String truncar(String texto, int max) {
+        if (texto == null) {
+            return "";
+        }
+        int total = texto.codePointCount(0, texto.length());
+        if (total <= max) {
+            return texto;
+        }
+        int corte = Math.max(0, max - 3);
+        int fin = texto.offsetByCodePoints(0, corte);
+        return texto.substring(0, fin).stripTrailing() + "...";
+    }
+
+    private static String sanitizarTextoInterno(String texto, PDFont font) {
         if (texto == null || texto.isEmpty()) {
             return "";
         }

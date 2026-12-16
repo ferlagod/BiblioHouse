@@ -74,69 +74,61 @@ public class ServicioEtiquetasFisicas {
             float spacingX = 20;
             float spacingY = 20;
 
+            // Se cierra siempre (también si falla un QR o un texto)
             PDPageContentStream contentStream = new PDPageContentStream(document, page);
+            try {
+                for (Libro libro : libros) {
+                    BufferedImage qrImage = generarQR(libro, 120, 120);
+                    PDImageXObject pdImage = LosslessFactory.createFromImage(document, qrImage);
 
-            for (Libro libro : libros) {
-                // Generate QR Code image
-                BufferedImage qrImage = generarQR(libro, 120, 120);
-                PDImageXObject pdImage = LosslessFactory.createFromImage(document, qrImage);
+                    // Recuadro de corte
+                    contentStream.setStrokingColor(java.awt.Color.LIGHT_GRAY);
+                    contentStream.addRect(currentX, currentY - rectHeight, rectWidth, rectHeight);
+                    contentStream.stroke();
 
-                // Draw bounding box (optional, for cutting)
-                contentStream.setStrokingColor(java.awt.Color.LIGHT_GRAY);
-                contentStream.addRect(currentX, currentY - rectHeight, rectWidth, rectHeight);
-                contentStream.stroke();
+                    contentStream.setNonStrokingColor(java.awt.Color.BLACK);
 
-                contentStream.setNonStrokingColor(java.awt.Color.BLACK);
+                    // QR en la parte superior: ocupa [currentY-135, currentY-15]
+                    contentStream.drawImage(pdImage, currentX + 15, currentY - 135, 120, 120);
 
-                // Draw QR Code
-                contentStream.drawImage(pdImage, currentX + 15, currentY - 135, 120, 120);
+                    // Texto en la franja libre inferior, sin tapar el código
+                    String titulo = libro.getTitulo() != null && !libro.getTitulo().isBlank()
+                            ? libro.getTitulo() : LanguageManager.getString("book.untitled", "Sin título");
+                    String autor = libro.getAutor() != null ? libro.getAutor() : "";
+                    String ubic = libro.getUbicacionFisica() != null ? libro.getUbicacionFisica() : "";
 
-                // Draw Text
-                contentStream.beginText();
-                contentStream.setFont(fontBold, 10);
-                contentStream.newLineAtOffset(currentX + 10, currentY - 15);
+                    contentStream.beginText();
+                    contentStream.setFont(fontBold, 10);
+                    contentStream.newLineAtOffset(currentX + 10, currentY - 152);
+                    contentStream.showText(PdfFontHelper.sanitizarTexto(PdfFontHelper.truncar(titulo, 22), fontBold));
 
-                String titulo = libro.getTitulo();
-                if (titulo.length() > 22) {
-                    titulo = titulo.substring(0, 19) + "...";
-                }
-                contentStream.showText(PdfFontHelper.sanitizarTexto(titulo, fontBold));
+                    contentStream.setFont(fontRegular, 8);
+                    contentStream.newLineAtOffset(0, -13);
+                    contentStream.showText(PdfFontHelper.sanitizarTexto(PdfFontHelper.truncar(autor, 28), fontRegular));
 
-                contentStream.setFont(fontRegular, 8);
-                contentStream.newLineAtOffset(0, -12);
-                String autor = libro.getAutor() != null ? libro.getAutor() : "";
-                if (autor.length() > 25) {
-                    autor = autor.substring(0, 22) + "...";
-                }
-                contentStream.showText(PdfFontHelper.sanitizarTexto(autor, fontRegular));
+                    contentStream.newLineAtOffset(0, -12);
+                    contentStream.showText(PdfFontHelper.sanitizarTexto(PdfFontHelper.truncar(ubic, 28), fontRegular));
+                    contentStream.endText();
 
-                contentStream.newLineAtOffset(0, -12);
-                String ubic = libro.getUbicacionFisica() != null ? libro.getUbicacionFisica() : "";
-                if (ubic.length() > 25) {
-                    ubic = ubic.substring(0, 22) + "...";
-                }
-                contentStream.showText(PdfFontHelper.sanitizarTexto(ubic, fontRegular));
-
-                contentStream.endText();
-
-                // Move to next label position
-                currentX += rectWidth + spacingX;
-                if (currentX + rectWidth > page.getMediaBox().getWidth() - 50) {
-                    currentX = startX;
-                    currentY -= rectHeight + spacingY;
-
-                    if (currentY - rectHeight < 50) {
-                        contentStream.close();
-                        page = new PDPage(PDRectangle.A4);
-                        document.addPage(page);
-                        contentStream = new PDPageContentStream(document, page);
+                    // Siguiente posición
+                    currentX += rectWidth + spacingX;
+                    if (currentX + rectWidth > page.getMediaBox().getWidth() - 50) {
                         currentX = startX;
-                        currentY = startY;
+                        currentY -= rectHeight + spacingY;
+
+                        if (currentY - rectHeight < 50) {
+                            contentStream.close();
+                            page = new PDPage(PDRectangle.A4);
+                            document.addPage(page);
+                            contentStream = new PDPageContentStream(document, page);
+                            currentX = startX;
+                            currentY = startY;
+                        }
                     }
                 }
+            } finally {
+                contentStream.close();
             }
-
-            contentStream.close();
             document.save(archivoDestino);
         }
     }
@@ -168,7 +160,7 @@ public class ServicioEtiquetasFisicas {
      */
     private static BufferedImage generarQR(Libro libro, int width, int height) throws Exception {
         StringBuilder qrData = new StringBuilder();
-        qrData.append("Título: ").append(libro.getTitulo()).append("\n");
+        qrData.append("Título: ").append(libro.getTitulo() != null ? libro.getTitulo() : "").append("\n");
         qrData.append("Autor: ").append(libro.getAutor() != null ? libro.getAutor() : "-").append("\n");
         qrData.append("Estanterías: ").append(libro.getEstanterias() != null ? String.join(", ", libro.getEstanterias()) : "-").append("\n");
         qrData.append("Saga: ").append(libro.getSerie() != null && !libro.getSerie().isEmpty() ? libro.getSerie() : "-").append("\n");
