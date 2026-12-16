@@ -22,7 +22,7 @@
 <VBox minHeight="900.0" minWidth="900.0" prefHeight="900.0" prefWidth="900.0" spacing="15.0" style="-fx-background-color: -color-bg-default;"  xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.ferlagod.bibliohousefx.EditarLibroController">
    
     <children>
-        <Label styleClass="heading-text" text="Editar detalles del libro" />
+        <Label styleClass="heading-text" text="%edit.dialog.title" />
       
         <ScrollPane fitToWidth="true" style="-fx-background-color: transparent;" VBox.vgrow="ALWAYS">
             <content>
@@ -42,15 +42,15 @@
                               
                                         <VBox alignment="CENTER_LEFT" spacing="5.0">
                                             <children>
-                                                <Label text="Estado de Lectura:" style="-fx-text-fill: -color-fg-muted;" />
-                                                <ComboBox fx:id="cmbEstadoLectura" prefWidth="180.0" />
+                                                <Label text="%edit.reading_status" style="-fx-text-fill: -color-fg-muted;" />
+                                                <ComboBox fx:id="cmbEstadoLectura" accessibleText="%edit.reading_status" prefWidth="180.0" />
                                             </children>
                                         </VBox>
                               
                                         <VBox alignment="CENTER_LEFT" spacing="5.0">
                                             <children>
-                                                <Label text="Mi valoración:" style="-fx-text-fill: -color-fg-muted;" />
-                                                <ComboBox fx:id="cmbCalificacion" prefWidth="180.0" />
+                                                <Label text="%edit.my_rating" style="-fx-text-fill: -color-fg-muted;" />
+                                                <ComboBox fx:id="cmbCalificacion" accessibleText="%edit.my_rating" prefWidth="180.0" />
                                             </children>
                                         </VBox>
                                         
@@ -58,21 +58,21 @@
                                         
                                         <HBox spacing="10.0" alignment="CENTER_LEFT">
                                             <children>
-                                                <CheckBox fx:id="chkPoseido" text="En propiedad" />
+                                                <CheckBox fx:id="chkPoseido" text="%edit.owned" />
                                             </children>
                                         </HBox>
                                         
                                         <Separator />
                                         
-                                        <Label style="-fx-font-weight: bold;" text="Archivo digital" />
+                                        <Label style="-fx-font-weight: bold;" text="%edit.digital_file" />
                                         <HBox spacing="10.0" alignment="CENTER_LEFT">
                                             <children>
-                                                <Button onAction="#adjuntarArchivoDigital" text="📎 Adjuntar archivo..." />
-                                                <Label fx:id="lblArchivoDigital" text="Ninguno" style="-fx-text-fill: -color-fg-muted; -fx-font-size: 12px;" />
+                                                <Button onAction="#adjuntarArchivoDigital" text="%edit.attach_file" />
+                                                <Label fx:id="lblArchivoDigital" text="%ui.ninguno" style="-fx-text-fill: -color-fg-muted; -fx-font-size: 12px;" />
                                             </children>
                                         </HBox>
                                         <Button fx:id="btnDesvincular" managed="false" visible="false" onAction="#desvincularArchivo" 
-                                                style="-fx-text-fill: -color-danger-fg;" styleClass="text-button" text="✕ Desvincular archivo" />
+                                                style="-fx-text-fill: -color-danger-fg;" styleClass="text-button" text="%edit.detach_file" />
                                     </children>
                                 </VBox>
                         
@@ -93,49 +93,49 @@
                                                 <RowConstraints minHeight="10.0" vgrow="SOMETIMES" />
                                             </rowConstraints>
                                             <children>
-                                                <Label text="Título:" />
-                                                <TextField fx:id="txtTitulo"  GridPane.columnIndex="1" />
+                                                <Label text="%edit.title" />
+                                                <TextField fx:id="txtTitulo" accessibleText="%edit.title"  GridPane.columnIndex="1" />
                                     
-                                                <Label text="Autor:" GridPane.rowIndex="1" />
-                                                <TextField fx:id="txtAutor"  GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                                <Label text="%edit.author" GridPane.rowIndex="1" />
+                                                <TextField fx:id="txtAutor" accessibleText="%edit.author"  GridPane.columnIndex="1" GridPane.rowIndex="1" />
                                     
-                                                <Label text="Editorial:" GridPane.rowIndex="2" />
-                                                <TextField fx:id="txtEditorial"  GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                                <Label text="%edit.publisher" GridPane.rowIndex="2" />
+                                                <TextField fx:id="txtEditorial" accessibleText="%edit.publisher"  GridPane.columnIndex="1" GridPane.rowIndex="2" />
                                     
-                                                <Label text="Género:" GridPane.rowIndex="3" />
-                                                <TextField fx:id="txtGenero"  GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                                                <Label text="%edit.genre" GridPane.rowIndex="3" />
+                                                <TextField fx:id="txtGenero" accessibleText="%edit.genre"  GridPane.columnIndex="1" GridPane.rowIndex="3" />
                                     
-                                                <Label text="Año:" GridPane.rowIndex="4" />
-                                                <Spinner fx:id="spinnerAnio" editable="true"  GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                                                <Label text="%edit.year" GridPane.rowIndex="4" />
+                                                <Spinner fx:id="spinnerAnio" accessibleText="%edit.year" editable="true"  GridPane.columnIndex="1" GridPane.rowIndex="4" />
                                     
-                                                <Label text="ISBN:" GridPane.rowIndex="5" />
-                                                <TextField fx:id="txtIsbn"  GridPane.columnIndex="1" GridPane.rowIndex="5" />
+                                                <Label text="%edit.isbn" GridPane.rowIndex="5" />
+                                                <TextField fx:id="txtIsbn" accessibleText="%edit.isbn"  GridPane.columnIndex="1" GridPane.rowIndex="5" />
 
-                                                <Label text="Serie/Saga:" GridPane.rowIndex="6" />
-                                                <TextField fx:id="txtSerie"  GridPane.columnIndex="1" GridPane.rowIndex="6" />
+                                                <Label text="%edit.series" GridPane.rowIndex="6" />
+                                                <TextField fx:id="txtSerie" accessibleText="%edit.series"  GridPane.columnIndex="1" GridPane.rowIndex="6" />
 
-                                                <Label text="Orden:" GridPane.rowIndex="7" />
-                                                <TextField fx:id="txtOrden" promptText="Ej: 1.0, 2.5"  GridPane.columnIndex="1" GridPane.rowIndex="7" />
+                                                <Label text="%edit.order" GridPane.rowIndex="7" />
+                                                <TextField fx:id="txtOrden" accessibleText="%edit.order" promptText="%edit.order.placeholder"  GridPane.columnIndex="1" GridPane.rowIndex="7" />
 
-                                                <Label text="Ubicación Física:" GridPane.rowIndex="8" />
-                                                <TextField fx:id="txtUbicacion" promptText="Ej: Estantería Salón, Balda 3"  GridPane.columnIndex="1" GridPane.rowIndex="8" />
+                                                <Label text="%edit.location" GridPane.rowIndex="8" />
+                                                <TextField fx:id="txtUbicacion" accessibleText="%edit.location" promptText="%edit.location.placeholder"  GridPane.columnIndex="1" GridPane.rowIndex="8" />
                                             </children>
                                         </GridPane>
                               
                                         <Separator />
                               
-                                        <Label style="-fx-font-weight: bold;" text="Estanterías" />
+                                        <Label style="-fx-font-weight: bold;" text="%edit.shelves" />
                                         <HBox spacing="10.0">
                                             <children>
-                                                <ComboBox fx:id="cmbNuevaEstanteria" editable="true" promptText="Nueva estantería..." maxWidth="Infinity" HBox.hgrow="ALWAYS" />                                    
-                                                <Button onAction="#anadirEstanteria" text="Añadir" />
+                                                <ComboBox fx:id="cmbNuevaEstanteria" accessibleText="%edit.shelf.new.placeholder" editable="true" promptText="%edit.shelf.new.placeholder" maxWidth="Infinity" HBox.hgrow="ALWAYS" />                                    
+                                                <Button onAction="#anadirEstanteria" text="%edit.shelf.add" />
                                             </children>
                                         </HBox>
                                         <ListView fx:id="listaEstanterias" prefHeight="100.0" />
-                                        <Button onAction="#eliminarEstanteria" style="-fx-text-fill: -color-danger-fg;" styleClass="text-button" text="Eliminar seleccionada" />
+                                        <Button onAction="#eliminarEstanteria" style="-fx-text-fill: -color-danger-fg;" styleClass="text-button" text="%edit.shelf.remove" />
                               
-                                        <Label style="-fx-font-weight: bold;" text="Reseña personal" />
-                                        <TextArea fx:id="txtResena" prefHeight="100.0" wrapText="true"  />
+                                        <Label style="-fx-font-weight: bold;" text="%edit.review" />
+                                        <TextArea fx:id="txtResena" accessibleText="%edit.review" prefHeight="100.0" wrapText="true"  />
                                     </children>
                                 </VBox>
                             </children>
@@ -150,8 +150,8 @@
       
         <HBox alignment="CENTER_RIGHT" spacing="15.0">
             <children>
-                <Button cancelButton="true" onAction="#cancelar" styleClass="text-button" text="Cancelar" />
-                <Button defaultButton="true" onAction="#guardar" styleClass="accent" text="Guardar Cambios" />
+                <Button cancelButton="true" onAction="#cancelar" styleClass="text-button" text="%edit.cancel" />
+                <Button defaultButton="true" onAction="#guardar" styleClass="accent" text="%edit.save" />
             </children>
             <VBox.margin>
                 <Insets top="10.0" />

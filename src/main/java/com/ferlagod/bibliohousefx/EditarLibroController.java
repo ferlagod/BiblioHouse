@@ -119,12 +119,12 @@ public class EditarLibroController {
             }
         });
         cmbCalificacion.getItems().addAll(
-                "Sin calificar",
-                "★ (Malo)",
-                "★★ (Regular)",
-                "★★★ (Bueno)",
-                "★★★★ (Muy bueno)",
-                "★★★★★ (Excelente)");
+                LanguageManager.getString("edit.rating.none", "Sin calificar"),
+                LanguageManager.getString("edit.rating.1", "★ (Malo)"),
+                LanguageManager.getString("edit.rating.2", "★★ (Regular)"),
+                LanguageManager.getString("edit.rating.3", "★★★ (Bueno)"),
+                LanguageManager.getString("edit.rating.4", "★★★★ (Muy bueno)"),
+                LanguageManager.getString("edit.rating.5", "★★★★★ (Excelente)"));
 
         // Configurar Spinner de año
         spinnerAnio.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 3000, 2024));
@@ -301,8 +301,8 @@ public class EditarLibroController {
 
         // Filtro para ver solo imágenes
         fileChooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter("Imágenes", "*.png", "*.jpg", "*.jpeg", "*.gif"),
-                new FileChooser.ExtensionFilter("Todos los archivos", "*.*"));
+                new FileChooser.ExtensionFilter(LanguageManager.getString("filechooser.images", "Imágenes"), "*.png", "*.jpg", "*.jpeg", "*.gif"),
+                new FileChooser.ExtensionFilter(LanguageManager.getString("filechooser.all_files", "Todos los archivos"), "*.*"));
 
         // Mostrar diálogo
         File file = fileChooser.showOpenDialog(txtTitulo.getScene().getWindow());
@@ -629,7 +629,7 @@ public class EditarLibroController {
 
         fileChooser.getExtensionFilters().addAll(
                 new javafx.stage.FileChooser.ExtensionFilter("E-books", "*.epub", "*.pdf", "*.mobi"),
-                new javafx.stage.FileChooser.ExtensionFilter("Todos los archivos", "*.*"));
+                new javafx.stage.FileChooser.ExtensionFilter(LanguageManager.getString("filechooser.all_files", "Todos los archivos"), "*.*"));
 
         File file = fileChooser.showOpenDialog(txtTitulo.getScene().getWindow());
 

@@ -1410,7 +1410,7 @@ public class PrimaryController implements Initializable {
         }
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle(LanguageManager.getString("ui.seleccionar_portada_para", "Seleccionar Portada para: ") + libro.getTitulo());
-        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Imágenes", "*.png", "*.jpg", "*.jpeg", "*.webp"));
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(LanguageManager.getString("filechooser.images", "Imágenes"), "*.png", "*.jpg", "*.jpeg", "*.webp"));
 
         File file = fileChooser.showOpenDialog(getWindow());
         if (file != null) {
