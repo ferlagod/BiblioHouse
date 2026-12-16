@@ -65,8 +65,18 @@ public class EscanerController {
     private ImageView imgWebcam;
     @FXML
     private ListView<String> listaCodigos;
-    private VideoCapture capture;
-    private AtomicBoolean stopCamera = new AtomicBoolean(false);
+    /**
+     * Solo el hilo de captura usa y libera la cámara: liberarla desde el hilo
+     * de la interfaz mientras {@code capture.read()} está en curso provocaba
+     * cierres nativos (SIGSEGV).
+     */
+    private volatile VideoCapture capture;
+    private final AtomicBoolean stopCamera = new AtomicBoolean(false);
+    /**
+     * ISBN ya detectados. Conjunto concurrente: se consulta desde el hilo de
+     * captura, no desde la lista observable de la interfaz.
+     */
+    private final java.util.Set<String> isbnsVistos = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private EscanerListener listener;
     private ObservableList<String> codigosDetectados;
 
@@ -100,6 +110,8 @@ public class EscanerController {
      * Inicializa la cámara y comienza el bucle de captura.
      */
     public void init() {
+        stopCamera.set(false);
+        isbnsVistos.clear();
         codigosDetectados = FXCollections.observableArrayList();
         if (listaCodigos != null) {
             listaCodigos.setItems(codigosDetectados);
@@ -138,10 +150,16 @@ public class EscanerController {
                         capture = new VideoCapture(0);
                     }
 
-                    if (capture.isOpened()) {
+                    if (stopCamera.get()) {
+                        // La ventana se cerró mientras se abría la cámara
+                        capture.release();
+                        capture = null;
+                    } else if (capture.isOpened()) {
                         LOGGER.fine("[EscanerController] Cámara abierta correctamente.");
                         startScanning();
                     } else {
+                        capture.release();
+                        capture = null;
                         LOGGER.warning(
                                 "[EscanerController] capture.isOpened() devolvió false. No se detectó cámara.");
                         Platform.runLater(() -> {
@@ -177,7 +195,6 @@ public class EscanerController {
      * muestra en la UI y busca códigos de barras.
      */
     private void startScanning() {
-        stopCamera.set(false);
         Task<Void> task = new Task<Void>() {
             @Override
             protected Void call() throws Exception {
@@ -212,7 +229,7 @@ public class EscanerController {
 
                                             // Si parece un ISBN (10 o 13 dígitos)
                                             if (esPosibleISBN(text)) {
-                                                if (!codigosDetectados.contains(text)) {
+                                                if (isbnsVistos.add(text)) {
                                                     Toolkit.getDefaultToolkit().beep();
                                                     Platform.runLater(() -> {
                                                         codigosDetectados.add(text);
@@ -238,6 +255,14 @@ public class EscanerController {
                 } finally {
                     // Liberar matriz nativa de OpenCV para evitar fugas de memoria nativa fuera del heap
                     matrix.release();
+                    // La cámara se libera aquí, al salir del bucle, nunca desde otro hilo
+                    VideoCapture cam = capture;
+                    capture = null;
+                    if (cam != null) {
+                        cam.release();
+                    }
+                    reusableBuffer = null;
+                    reusableImage = null;
                 }
                 return null;
             }
@@ -353,12 +378,8 @@ public class EscanerController {
      * Cierra la ventana actual y libera los recursos de la cámara.
      */
     private void cerrarVentana() {
+        // Solo se pide parar: el hilo de captura libera la cámara al salir
         stopCamera.set(true);
-        if (capture != null && capture.isOpened()) {
-            capture.release();
-        }
-        reusableBuffer = null;
-        reusableImage = null;
         if (imgWebcam != null && imgWebcam.getScene() != null && imgWebcam.getScene().getWindow() != null) {
             Stage stage = (Stage) imgWebcam.getScene().getWindow();
             stage.close();
@@ -366,14 +387,19 @@ public class EscanerController {
     }
 
     /**
-     * Libera los recursos de la cámara y detiene la captura de video.
+     * Indica si se ha pedido detener la captura.
+     *
+     * @return true tras cerrar la ventana o llamar a {@link #shutdown()}.
+     */
+    boolean isDetenido() {
+        return stopCamera.get();
+    }
+
+    /**
+     * Pide detener la captura; la cámara se libera en el hilo de captura.
      */
     public void shutdown() {
+        // El hilo de captura libera la cámara y los buffers al terminar
         stopCamera.set(true);
-        if (capture != null) {
-            capture.release();
-        }
-        reusableBuffer = null;
-        reusableImage = null;
     }
 }

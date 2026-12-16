@@ -104,18 +104,20 @@ public class TestEscanerOptimizacion {
     }
 
     @Test
-    @DisplayName("Shutdown debe liberar las referencias de los buffers")
-    public void testShutdownLimpiaBuffers() {
+    @DisplayName("Shutdown solo pide parar: no toca buffers ni cámara desde otro hilo")
+    public void testCierreConcurrenteNoLanzaExcepcionNiLiberaEnHiloFx() {
         EscanerController controller = new EscanerController();
 
         Mat mat = new Mat(100, 100, CvType.CV_8UC3);
         controller.matToBufferedImage(mat);
         assertNotNull(controller.getReusableBuffer());
-        assertNotNull(controller.getReusableImage());
 
         controller.shutdown();
-        assertNull(controller.getReusableBuffer(), "Shutdown debe limpiar reusableBuffer");
-        assertNull(controller.getReusableImage(), "Shutdown debe limpiar reusableImage");
+        assertTrue(controller.isDetenido(), "Shutdown debe pedir la parada del bucle de captura");
+        // El hilo de captura puede estar a mitad de un fotograma: sus buffers
+        // siguen siendo válidos hasta que él mismo salga del bucle
+        assertNotNull(controller.getReusableBuffer(), "Shutdown no debe anular buffers en uso por la captura");
+        assertDoesNotThrow(() -> controller.matToBufferedImage(mat));
 
         mat.release();
     }
