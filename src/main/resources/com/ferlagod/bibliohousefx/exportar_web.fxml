@@ -32,10 +32,10 @@
             <ColumnConstraints hgrow="ALWAYS" />
         </columnConstraints>
         <Label text="%web.export.library_name" />
-        <TextField fx:id="txtNombreBiblioteca" promptText="Mi Biblioteca" GridPane.columnIndex="1" />
+        <TextField accessibleText="%web.export.library_name" fx:id="txtNombreBiblioteca" promptText="Mi Biblioteca" GridPane.columnIndex="1" />
 
         <Label text="%web.export.group_by" GridPane.rowIndex="1" />
-        <ComboBox fx:id="cmbAgrupacion" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+        <ComboBox accessibleText="%web.export.group_by" fx:id="cmbAgrupacion" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="1" />
     </GridPane>
     <Separator />
 
@@ -54,17 +54,17 @@
         <!-- Columna izquierda: Búsqueda + Autor + Estanterías -->
         <VBox spacing="10.0">
             <Label style="-fx-font-weight: bold;" text="%web.export.filter.search" />
-            <TextField fx:id="txtBuscar" promptText="%web.export.filter.search.placeholder" />
+            <TextField accessibleText="%web.export.filter.search" fx:id="txtBuscar" promptText="%web.export.filter.search.placeholder" />
             <Label style="-fx-font-weight: bold;" text="%web.export.filter.author" />
-            <TextField fx:id="txtAutor" promptText="%web.export.filter.author.placeholder" />
+            <TextField accessibleText="%web.export.filter.author" fx:id="txtAutor" promptText="%web.export.filter.author.placeholder" />
             <HBox alignment="CENTER_LEFT" spacing="10.0">
                 <Label style="-fx-font-weight: bold;" text="%web.export.filter.year_from" />
-                <TextField fx:id="txtAnioDesde" prefWidth="80.0" />
+                <TextField accessibleText="%web.export.filter.year_from" fx:id="txtAnioDesde" prefWidth="80.0" />
                 <Label style="-fx-font-weight: bold;" text="%web.export.filter.year_to" />
-                <TextField fx:id="txtAnioHasta" prefWidth="80.0" />
+                <TextField accessibleText="%web.export.filter.year_to" fx:id="txtAnioHasta" prefWidth="80.0" />
             </HBox>
             <Label style="-fx-font-weight: bold;" text="%web.export.filter.status" />
-            <ComboBox fx:id="cmbEstadoLectura" maxWidth="1.7976931348623157E308" />
+            <ComboBox accessibleText="%web.export.filter.status" fx:id="cmbEstadoLectura" maxWidth="1.7976931348623157E308" />
         </VBox>
 
         <!-- Columna derecha: Estanterías y Géneros -->

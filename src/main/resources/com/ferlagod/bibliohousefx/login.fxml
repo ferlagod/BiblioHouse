@@ -32,12 +32,12 @@
                 <children>
                     <VBox spacing="5.0">
                         <Label style="-fx-font-size: 12px; -fx-text-fill: -color-fg-muted;" text="%login.user" />
-                        <TextField fx:id="txtLoginUser" onAction="#actionLogin" promptText="%login.user.placeholder"  />
+                        <TextField accessibleText="%login.user" fx:id="txtLoginUser" onAction="#actionLogin" promptText="%login.user.placeholder"  />
                     </VBox>
                
                     <VBox spacing="5.0">
                         <Label style="-fx-font-size: 12px; -fx-text-fill: -color-fg-muted;" text="%login.password" />
-                        <PasswordField fx:id="txtLoginPass" onAction="#actionLogin" promptText="%login.password.placeholder"  />
+                        <PasswordField accessibleText="%login.password" fx:id="txtLoginPass" onAction="#actionLogin" promptText="%login.password.placeholder"  />
                     </VBox>
                
                     <Label fx:id="lblLoginError" styleClass="error-label" text="Error message" visible="false" />
@@ -73,17 +73,17 @@
                 <children>
                     <VBox spacing="5.0">
                         <Label style="-fx-font-size: 12px; -fx-text-fill: -color-fg-muted;" text="%login.register.user" />
-                        <TextField fx:id="txtRegUser"  />
+                        <TextField accessibleText="%login.register.user" fx:id="txtRegUser"  />
                     </VBox>
                
                     <VBox spacing="5.0">
                         <Label style="-fx-font-size: 12px; -fx-text-fill: -color-fg-muted;" text="%login.password" />
-                        <PasswordField fx:id="txtRegPass"  />
+                        <PasswordField accessibleText="%login.password" fx:id="txtRegPass"  />
                     </VBox>
                
                     <VBox spacing="5.0">
                         <Label style="-fx-font-size: 12px; -fx-text-fill: -color-fg-muted;" text="%login.register.confirm_pass" />
-                        <PasswordField fx:id="txtRegPassConfirm"  />
+                        <PasswordField accessibleText="%login.register.confirm_pass" fx:id="txtRegPassConfirm"  />
                     </VBox>
 
                     <Label fx:id="lblRegError" styleClass="error-label" text="Error message" visible="false" />

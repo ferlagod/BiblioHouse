@@ -30,7 +30,7 @@
                             <Image url="@../../../resources/LogoBiblioHouse.png" />
                         </image>
                     </ImageView>
-                    <TextField fx:id="txtBusquedaOpenLibrary" onAction="#buscarLibroOpenLibrary" promptText="%book.search.placeholder" HBox.hgrow="ALWAYS" />
+                    <TextField accessibleText="Añadir desde OpenLibrary" fx:id="txtBusquedaOpenLibrary" onAction="#buscarLibroOpenLibrary" promptText="%book.search.placeholder" HBox.hgrow="ALWAYS" />
                     <Button onAction="#abrirEscaner" text="📷" />
                     <Button onAction="#buscarLibroOpenLibrary" text="🔍" />
                 </HBox>
@@ -50,25 +50,25 @@
                         </columnConstraints>
                         <children>
                             <Label text="%book.title" />
-                            <TextField fx:id="txtTitulo" GridPane.columnIndex="1" />
+                            <TextField accessibleText="%book.title" fx:id="txtTitulo" GridPane.columnIndex="1" />
                             <Label text="%book.author" GridPane.rowIndex="1" />
-                            <TextField fx:id="txtAutor" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                            <TextField accessibleText="%book.author" fx:id="txtAutor" GridPane.columnIndex="1" GridPane.rowIndex="1" />
                             <Label text="%book.publisher" GridPane.rowIndex="2" />
-                            <TextField fx:id="txtEditorial" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                            <TextField accessibleText="%book.publisher" fx:id="txtEditorial" GridPane.columnIndex="1" GridPane.rowIndex="2" />
                             <Label text="%book.genre" GridPane.rowIndex="3" />
-                            <TextField fx:id="txtGenero" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                            <TextField accessibleText="%book.genre" fx:id="txtGenero" GridPane.columnIndex="1" GridPane.rowIndex="3" />
                             <Label text="%book.isbn" GridPane.rowIndex="4" />
-                            <TextField fx:id="txtIsbn" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                            <TextField accessibleText="%book.isbn" fx:id="txtIsbn" GridPane.columnIndex="1" GridPane.rowIndex="4" />
                             <Label text="%book.year" GridPane.rowIndex="5" />
                             <HBox alignment="CENTER_LEFT" spacing="20.0" GridPane.columnIndex="1" GridPane.rowIndex="5">
-                                <TextField fx:id="txtAnio" prefWidth="120.0" />
+                                <TextField accessibleText="%book.year" fx:id="txtAnio" prefWidth="120.0" />
                                 <Label text="%book.qty" />
-                                <Spinner fx:id="spinnerCantidad" prefWidth="100.0" />
+                                <Spinner accessibleText="%book.qty" fx:id="spinnerCantidad" prefWidth="100.0" />
                             </HBox>
                             <Label text="%book.series" GridPane.rowIndex="6" />
-                            <TextField fx:id="txtSerie" GridPane.columnIndex="1" GridPane.rowIndex="6" />
+                            <TextField accessibleText="%book.series" fx:id="txtSerie" GridPane.columnIndex="1" GridPane.rowIndex="6" />
                             <Label text="%book.order" GridPane.rowIndex="7" />
-                            <TextField fx:id="txtOrden" prefWidth="120.0" GridPane.columnIndex="1" GridPane.rowIndex="7" />
+                            <TextField accessibleText="%book.order" fx:id="txtOrden" prefWidth="120.0" GridPane.columnIndex="1" GridPane.rowIndex="7" />
                         </children>
                     </GridPane>
                 </HBox>

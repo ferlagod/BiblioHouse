@@ -24,11 +24,11 @@
             <children>
                 <VBox spacing="2.0">
                     <Label style="-fx-font-size: 10px; -fx-text-fill: -color-fg-muted;" text="%loans.book" />
-                    <ComboBox fx:id="comboLibrosPrestamo" prefWidth="250.0" promptText="%loans.book.placeholder" />
+                    <ComboBox accessibleText="%loans.book" fx:id="comboLibrosPrestamo" prefWidth="250.0" promptText="%loans.book.placeholder" />
                 </VBox>
                 <VBox spacing="2.0">
                     <Label style="-fx-font-size: 10px; -fx-text-fill: -color-fg-muted;" text="%loans.member" />
-                    <ComboBox fx:id="comboSocios" prefWidth="200.0" promptText="%loans.member.placeholder" />
+                    <ComboBox accessibleText="%loans.member" fx:id="comboSocios" prefWidth="200.0" promptText="%loans.member.placeholder" />
                 </VBox>
                 <Button onAction="#nuevoSocio" style="-fx-min-width: 30px;" text="+">
                     <tooltip>

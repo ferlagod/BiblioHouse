@@ -140,13 +140,13 @@
 }
 
 .book-card-quick-btn {
-    -fx-min-width: 26px;
-    -fx-min-height: 26px;
-    -fx-pref-width: 26px;
-    -fx-pref-height: 26px;
+    -fx-min-width: 30px;
+    -fx-min-height: 30px;
+    -fx-pref-width: 30px;
+    -fx-pref-height: 30px;
     -fx-padding: 0;
     -fx-background-color: transparent;
-    -fx-background-radius: 13;
+    -fx-background-radius: 15;
     -fx-text-fill: #ffffff;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
@@ -591,6 +591,32 @@
 .root.density-accessible .book-card-badge-pill {
     -fx-font-size: 11px;
     -fx-padding: 3 9 3 9;
+}
+
+.root.density-accessible .text-field,
+.root.density-accessible .password-field,
+.root.density-accessible .combo-box,
+.root.density-accessible .date-picker,
+.root.density-accessible .spinner {
+    -fx-font-size: 15px;
+}
+
+.root.density-accessible .text-field,
+.root.density-accessible .password-field {
+    -fx-padding: 6 10 6 10;
+}
+
+.root.density-accessible .book-card-quick-btn {
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-pref-width: 36px;
+    -fx-pref-height: 36px;
+    -fx-background-radius: 18;
+    -fx-font-size: 15px;
+}
+
+.root.density-accessible .book-card-quick-btn .ikonli-font-icon {
+    -fx-icon-size: 18px;
 }
 
 .root.density-accessible .chip-button {

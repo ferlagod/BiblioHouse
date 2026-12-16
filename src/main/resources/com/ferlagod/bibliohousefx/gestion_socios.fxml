@@ -18,7 +18,7 @@
       
       <GridPane hgap="10.0" vgap="15.0">
         <columnConstraints>
-          <ColumnConstraints hgrow="SOMETIMES" maxWidth="120.0" minWidth="10.0" prefWidth="100.0" />
+          <ColumnConstraints hgrow="NEVER" minWidth="100.0" />
           <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="200.0" />
         </columnConstraints>
         <rowConstraints>
@@ -30,19 +30,19 @@
         </rowConstraints>
          <children>
             <Label style="-fx-font-weight: bold;" text="%members.number" />
-            <TextField fx:id="txtNumeroSocio" disable="true" style="-fx-opacity: 1; -fx-font-weight: bold;" GridPane.columnIndex="1" />
+            <TextField accessibleText="%members.number" fx:id="txtNumeroSocio" disable="true" style="-fx-opacity: 1; -fx-font-weight: bold;" GridPane.columnIndex="1" />
             
             <Label text="%members.name" GridPane.rowIndex="1" />
-            <TextField fx:id="txtNombre" promptText="Nombre del socio" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+            <TextField accessibleText="%members.name" fx:id="txtNombre" promptText="Nombre del socio" GridPane.columnIndex="1" GridPane.rowIndex="1" />
             
             <Label text="%members.surname" GridPane.rowIndex="2" />
-            <TextField fx:id="txtApellidos" promptText="Apellidos" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+            <TextField accessibleText="%members.surname" fx:id="txtApellidos" promptText="Apellidos" GridPane.columnIndex="1" GridPane.rowIndex="2" />
             
             <Label text="%members.id" GridPane.rowIndex="3" />
-            <TextField fx:id="txtDni" promptText="Opcional" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+            <TextField accessibleText="%members.id" fx:id="txtDni" promptText="Opcional" GridPane.columnIndex="1" GridPane.rowIndex="3" />
             
             <Label text="%members.address" GridPane.rowIndex="4" />
-            <TextField fx:id="txtDomicilio" promptText="Opcional" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+            <TextField accessibleText="%members.address" fx:id="txtDomicilio" promptText="Opcional" GridPane.columnIndex="1" GridPane.rowIndex="4" />
          </children>
       </GridPane>
       

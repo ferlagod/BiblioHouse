@@ -44,19 +44,19 @@
                                     <HBox alignment="CENTER_LEFT" spacing="15.0">
                                         <children>
                                             <Label prefWidth="130.0" text="%config.language" />
-                                            <ComboBox fx:id="comboIdioma" accessibleRole="COMBO_BOX" accessibleText="Seleccionar idioma de la aplicación" prefWidth="250.0" />                                        
+                                            <ComboBox fx:id="comboIdioma" accessibleRole="COMBO_BOX" accessibleText="%config.language" prefWidth="250.0" />                                        
                                         </children>
                                     </HBox>
                                     <HBox alignment="CENTER_LEFT" spacing="15.0">
                                         <children>
                                             <Label prefWidth="130.0" text="%config.theme" />
-                                            <ComboBox fx:id="comboTema" accessibleRole="COMBO_BOX" accessibleText="Seleccionar tema visual de la aplicación" prefWidth="250.0" />                                        
+                                            <ComboBox fx:id="comboTema" accessibleRole="COMBO_BOX" accessibleText="%config.theme" prefWidth="250.0" />                                        
                                         </children>
                                     </HBox>
                                     <HBox alignment="CENTER_LEFT" spacing="15.0">
                                         <children>
                                             <Label prefWidth="130.0" text="%config.density" />
-                                            <ComboBox fx:id="comboDensidad" accessibleRole="COMBO_BOX" accessibleText="Seleccionar escala de interfaz y densidad de tipografía" prefWidth="250.0" />                                        
+                                            <ComboBox fx:id="comboDensidad" accessibleRole="COMBO_BOX" accessibleText="%config.density" prefWidth="250.0" />                                        
                                         </children>
                                     </HBox>
                                 </VBox>
@@ -64,7 +64,7 @@
                                 <VBox spacing="8.0">
                                     <Label style="-fx-font-weight: bold;" text="%config.personalization" />
                                     <Label text="%config.library.name" />
-                                    <TextField fx:id="txtNombreBiblioteca" promptText="%config.library.name.placeholder" />
+                                    <TextField accessibleText="%config.library.name" fx:id="txtNombreBiblioteca" promptText="%config.library.name.placeholder" />
                                 </VBox>
                             </children>
                         </VBox>
@@ -80,7 +80,7 @@
                                     <Label style="-fx-font-size: 11px; fx-text-fill: -color-fg-muted;" text="%config.db.path" />
                                     <HBox spacing="10.0">
                                         <children>
-                                            <TextField fx:id="txtRutaDatos" editable="false" HBox.hgrow="ALWAYS" />
+                                            <TextField accessibleText="%config.db.path" fx:id="txtRutaDatos" editable="false" HBox.hgrow="ALWAYS" />
                                             <Button onAction="#abrirCarpetaDatos" text="%config.open.folder" />
                                         </children>
                                     </HBox>
@@ -117,11 +117,11 @@
                                 <Separator />
                                 <VBox spacing="8.0">
                                     <Label text="%config.sync.url" />
-                                    <TextField fx:id="txtNextcloudUrl" promptText="https://tu-nextcloud.ejemplo.com" />
+                                    <TextField accessibleText="%config.sync.url" fx:id="txtNextcloudUrl" promptText="https://tu-nextcloud.ejemplo.com" />
                                     <Label text="%config.sync.user" />
-                                    <TextField fx:id="txtNextcloudUser" promptText="%config.sync.user.placeholder" />
+                                    <TextField accessibleText="%config.sync.user" fx:id="txtNextcloudUser" promptText="%config.sync.user.placeholder" />
                                     <Label text="%config.sync.pass" />
-                                    <PasswordField fx:id="txtNextcloudPass" promptText="%config.sync.pass.placeholder" />
+                                    <PasswordField accessibleText="%config.sync.pass" fx:id="txtNextcloudPass" promptText="%config.sync.pass.placeholder" />
                                     <CheckBox fx:id="chkNextcloudDatosPersonales" selected="true" text="%config.sync.personal" wrapText="true" />
                                 </VBox>
                                 <Separator />

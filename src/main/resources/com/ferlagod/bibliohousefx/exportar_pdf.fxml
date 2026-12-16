@@ -33,13 +33,13 @@
                         <!-- Filtro por título/ISBN -->
                         <VBox spacing="5.0">
                             <Label style="-fx-font-weight: bold;" text="%pdf.export.search" />
-                            <TextField fx:id="txtBuscar" promptText="%pdf.export.search.placeholder" />
+                            <TextField accessibleText="%pdf.export.search" fx:id="txtBuscar" promptText="%pdf.export.search.placeholder" />
                         </VBox>
                         
                         <!-- Filtro por autor -->
                         <VBox spacing="5.0">
                             <Label style="-fx-font-weight: bold;" text="%pdf.export.author" />
-                            <TextField fx:id="txtAutor" promptText="%pdf.export.author.placeholder" />
+                            <TextField accessibleText="%pdf.export.author" fx:id="txtAutor" promptText="%pdf.export.author.placeholder" />
                         </VBox>
                         
                         <!-- Filtro por estanterías -->
@@ -66,11 +66,11 @@
                             <HBox spacing="10.0">
                                 <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                                     <Label style="-fx-font-size: 9px;" text="%pdf.export.years.from" />
-                                    <TextField fx:id="txtAnioDesde" prefWidth="80.0" promptText="%pdf.export.year.placeholder" />
+                                    <TextField accessibleText="%pdf.export.years.from" fx:id="txtAnioDesde" prefWidth="80.0" promptText="%pdf.export.year.placeholder" />
                                 </VBox>
                                 <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                                     <Label style="-fx-font-size: 9px;" text="%pdf.export.years.to" />
-                                    <TextField fx:id="txtAnioHasta" prefWidth="80.0" promptText="%pdf.export.year.placeholder" />
+                                    <TextField accessibleText="%pdf.export.years.to" fx:id="txtAnioHasta" prefWidth="80.0" promptText="%pdf.export.year.placeholder" />
                                 </VBox>
                             </HBox>
                         </VBox>
@@ -78,7 +78,7 @@
                         <!-- Filtro por estado de lectura -->
                         <VBox spacing="5.0">
                             <Label style="-fx-font-weight: bold;" text="%pdf.export.status" />
-                            <ComboBox fx:id="cmbEstadoLectura" prefWidth="200.0" promptText="%pdf.export.status.all" />
+                            <ComboBox accessibleText="%pdf.export.status" fx:id="cmbEstadoLectura" prefWidth="200.0" promptText="%pdf.export.status.all" />
                         </VBox>
                     </children>
                 </VBox>
