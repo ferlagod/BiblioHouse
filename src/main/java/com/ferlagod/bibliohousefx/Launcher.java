@@ -17,8 +17,6 @@
  */
 package com.ferlagod.bibliohousefx;
 
-import javafx.application.Application;
-
 /**
  * Clase lanzadora para evitar problemas con módulos en JavaFX. Simplemente
  * llama al main de la clase App.
@@ -29,13 +27,14 @@ import javafx.application.Application;
 public class Launcher {
 
     /**
-     * Punto de entrada principal de la aplicación. Inicia la aplicación JavaFX
-     * llamando al método launch de la clase {@link Application}, pasando la
-     * clase principal {@link App} y los argumentos de línea de comandos.
+     * Punto de entrada principal de la aplicación (el que usan el JAR y los
+     * instaladores jpackage). Delega en {@link App#main(String[])}, que además
+     * de lanzar JavaFX carga OpenCV y fija el nombre de la aplicación en
+     * macOS.
      *
      * @param args Argumentos de línea de comandos.
      */
     public static void main(String[] args) {
-        Application.launch(App.class, args);
+        App.main(args);
     }
 }

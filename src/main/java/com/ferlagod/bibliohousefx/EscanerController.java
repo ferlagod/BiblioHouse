@@ -122,6 +122,7 @@ public class EscanerController {
                 LOGGER.fine("[EscanerController] Iniciando tarea de cámara...");
 
                 try {
+                    App.cargarOpenCV();
                     // Log de información de OpenCV para depuración
                     LOGGER.fine("[EscanerController] OpenCV Build Info: " + Core.getBuildInformation());
 

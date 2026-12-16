@@ -49,13 +49,32 @@ public class App extends Application {
         System.setProperty("apple.awt.application.name", "BiblioHouse");
         System.setProperty("com.apple.mrj.application.apple.menu.about.name", "BiblioHouse");
         // Cargar librerías nativas de OpenCV AL INICIO para evitar conflictos
+        cargarOpenCV();
+        launch(args);
+    }
+
+    private static volatile boolean openCvCargado;
+
+    /**
+     * Carga las librerías nativas de OpenCV una sola vez. Se llama al
+     * arrancar y, por si la aplicación se lanzó por otro punto de entrada,
+     * también antes de abrir la cámara.
+     *
+     * @return true si OpenCV está disponible.
+     */
+    public static synchronized boolean cargarOpenCV() {
+        if (openCvCargado) {
+            return true;
+        }
         try {
             nu.pattern.OpenCV.loadLocally();
-            LOGGER.info("[App] OpenCV cargado correctamente al inicio.");
+            openCvCargado = true;
+            LOGGER.info("[App] OpenCV cargado correctamente.");
         } catch (Throwable e) {
+            // Throwable: un fallo nativo llega como UnsatisfiedLinkError
             LOGGER.warning("[App] Error cargando OpenCV: " + e.getMessage());
         }
-        launch(args);
+        return openCvCargado;
     }
 
     /**
