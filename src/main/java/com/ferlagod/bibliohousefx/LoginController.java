@@ -373,24 +373,24 @@ public class LoginController {
             // 1. Creamos un gestor temporal apuntando a la carpeta del nuevo usuario
             JsonManager newMgr = new JsonManager(path);
 
-            // 2. Definimos la lista de estanterías "básicas"
+            // 2. Estanterías básicas, en el idioma elegido al registrarse
             List<String> defaultShelves = Arrays.asList(
-                    "Aventura",
-                    "Biografía",
-                    "Ciencia Ficción",
-                    "Cómic / Manga",
-                    "Ensayo",
-                    "Fantasía",
-                    "Histórica",
-                    "Infantil",
-                    "Misterio",
-                    "Novela Negra",
-                    "Poesía",
-                    "Romance",
-                    "Teatro",
-                    "Terror",
-                    "Thriller",
-                    "Viajes");
+                    LanguageManager.getString("shelf.default.adventure", "Aventura"),
+                    LanguageManager.getString("shelf.default.biography", "Biografía"),
+                    LanguageManager.getString("shelf.default.scifi", "Ciencia Ficción"),
+                    LanguageManager.getString("shelf.default.comic", "Cómic / Manga"),
+                    LanguageManager.getString("shelf.default.essay", "Ensayo"),
+                    LanguageManager.getString("shelf.default.fantasy", "Fantasía"),
+                    LanguageManager.getString("shelf.default.historical", "Histórica"),
+                    LanguageManager.getString("shelf.default.children", "Infantil"),
+                    LanguageManager.getString("shelf.default.mystery", "Misterio"),
+                    LanguageManager.getString("shelf.default.crime", "Novela Negra"),
+                    LanguageManager.getString("shelf.default.poetry", "Poesía"),
+                    LanguageManager.getString("shelf.default.romance", "Romance"),
+                    LanguageManager.getString("shelf.default.theatre", "Teatro"),
+                    LanguageManager.getString("shelf.default.horror", "Terror"),
+                    LanguageManager.getString("shelf.default.thriller", "Thriller"),
+                    LanguageManager.getString("shelf.default.travel", "Viajes"));
 
             // 3. Guardamos la lista en el archivo .json del usuario
             newMgr.guardarEstanterias(defaultShelves);

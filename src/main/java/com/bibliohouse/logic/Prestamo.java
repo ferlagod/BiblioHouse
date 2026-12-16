@@ -31,7 +31,6 @@ import java.util.UUID;
  */
 public class Prestamo {
 
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     // Identificador único del préstamo
     private String id;
@@ -178,7 +177,7 @@ public class Prestamo {
         if (fechaPrestamo == null) {
             return "";
         }
-        return fechaPrestamo.format(DATE_FORMATTER);
+        return fechaPrestamo.format(formatoFecha());
     }
 
     /**
@@ -200,9 +199,9 @@ public class Prestamo {
      */
     public String getFechaDevolucionFormateada() {
         if (fechaDevolucion == null) {
-            return "Pendiente";
+            return LanguageManager.getString("loan.pending", "Pendiente");
         }
-        return fechaDevolucion.format(DATE_FORMATTER);
+        return fechaDevolucion.format(formatoFecha());
     }
 
     /**
@@ -271,5 +270,14 @@ public class Prestamo {
             return id.hashCode();
         }
         return Objects.hash(libroId, numeroSocio, fechaPrestamo);
+    }
+
+    /**
+     * Formato de fecha corto del idioma activo (p. ej. 16/12/2026 en español,
+     * 12/16/26 en inglés).
+     */
+    private static DateTimeFormatter formatoFecha() {
+        return DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.SHORT)
+                .withLocale(LanguageManager.getLocale());
     }
 }

@@ -68,11 +68,11 @@ public class PrestamoService {
      */
     public Prestamo realizarPrestamo(Libro libroOriginal, Socio socio) throws IllegalArgumentException {
         if (libroOriginal == null || socio == null) {
-            throw new IllegalArgumentException("El libro y el socio no pueden ser nulos.");
+            throw new IllegalArgumentException(LanguageManager.getString("loan.error.null", "El libro y el socio no pueden ser nulos."));
         }
 
         if (libroOriginal.getCantidad() <= 0) {
-            throw new IllegalArgumentException("No quedan ejemplares disponibles de este libro.");
+            throw new IllegalArgumentException(LanguageManager.getString("loan.error.no_stock", "No quedan ejemplares disponibles de este libro."));
         }
 
         // Evitar duplicados
@@ -89,7 +89,7 @@ public class PrestamoService {
                 });
 
         if (yaLoTiene) {
-            throw new IllegalArgumentException(socio.getNombre() + " ya tiene una copia activa de este libro.");
+            throw new IllegalArgumentException(String.format(LanguageManager.getString("loan.error.duplicate", "%s ya tiene una copia activa de este libro."), socio.getNombre()));
         }
 
         Prestamo nuevoPrestamo = new Prestamo(libroOriginal, socio);
@@ -111,10 +111,10 @@ public class PrestamoService {
      */
     public void marcarDevuelto(Prestamo p) throws IllegalArgumentException {
         if (p == null) {
-            throw new IllegalArgumentException("El préstamo proporcionado es nulo.");
+            throw new IllegalArgumentException(LanguageManager.getString("loan.error.null_loan", "El préstamo proporcionado es nulo."));
         }
         if (p.getFechaDevolucion() != null) {
-            throw new IllegalArgumentException("Este préstamo ya figura como devuelto el " + p.getFechaDevolucionFormateada());
+            throw new IllegalArgumentException(String.format(LanguageManager.getString("loan.error.already_returned", "Este préstamo ya figura como devuelto el %s"), p.getFechaDevolucionFormateada()));
         }
 
         p.setFechaDevolucion(LocalDate.now());

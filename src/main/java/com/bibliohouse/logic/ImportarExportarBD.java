@@ -50,7 +50,7 @@ public class ImportarExportarBD {
      */
     public void exportarBaseDatos(Window ownerWindow, JsonManager jsonManager, List<Libro> listaLibrosCompleta) {
         FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Exportar Backup");
+        fileChooser.setTitle(LanguageManager.getString("io.export.title", "Exportar copia de seguridad"));
         fileChooser.setInitialFileName("biblioteca_backup.json");
         fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON", "*.json"));
         File archivo = fileChooser.showSaveDialog(ownerWindow);
@@ -58,9 +58,9 @@ public class ImportarExportarBD {
         if (archivo != null) {
             boolean ok = jsonManager.exportarLibros(archivo, new ArrayList<>(listaLibrosCompleta));
             if (ok) {
-                mostrarAlerta("Éxito", "Copia guardada correctamente.");
+                mostrarAlerta(LanguageManager.getString("ui.exito", "Éxito"), LanguageManager.getString("io.export.ok", "Copia guardada correctamente."));
             } else {
-                mostrarAlerta("Error", "Fallo al exportar.");
+                mostrarAlerta(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("io.export.error", "Fallo al exportar."));
             }
         }
     }
@@ -81,7 +81,7 @@ public class ImportarExportarBD {
     public void importarBaseDatos(Window ownerWindow, JsonManager jsonManager,
             ObservableList<Libro> listaLibrosCompleta, Runnable onUpdateUI) {
         FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Importar Base de Datos");
+        fileChooser.setTitle(LanguageManager.getString("io.import.title", "Importar base de datos"));
         fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON", "*.json"));
         File archivo = fileChooser.showOpenDialog(ownerWindow);
 
@@ -89,12 +89,12 @@ public class ImportarExportarBD {
             List<Libro> importados = jsonManager.importarLibrosDesdeArchivo(archivo);
             if (importados != null && !importados.isEmpty()) {
                 Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                alert.setTitle("Importar");
-                alert.setContentText("¿Añadir a los existentes o Reemplazar todo?");
+                alert.setTitle(LanguageManager.getString("io.import.dialog", "Importar"));
+                alert.setContentText(LanguageManager.getString("io.import.question", "¿Añadir a los existentes o reemplazar todo?"));
 
-                ButtonType btnAdd = new ButtonType("Añadir");
-                ButtonType btnReplace = new ButtonType("Reemplazar");
-                ButtonType btnCancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
+                ButtonType btnAdd = new ButtonType(LanguageManager.getString("io.import.add", "Añadir"));
+                ButtonType btnReplace = new ButtonType(LanguageManager.getString("io.import.replace", "Reemplazar"));
+                ButtonType btnCancel = new ButtonType(LanguageManager.getString("common.cancel", "Cancelar"), ButtonBar.ButtonData.CANCEL_CLOSE);
 
                 alert.getButtonTypes().setAll(btnAdd, btnReplace, btnCancel);
 

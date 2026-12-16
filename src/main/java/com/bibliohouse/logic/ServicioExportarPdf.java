@@ -84,19 +84,19 @@ public class ServicioExportarPdf {
                 float yPosition = firstPage.getMediaBox().getHeight() - MARGIN;
 
                 // Título principal
-                yPosition = agregarTexto(contentStream, "INFORME DE BIBLIOTECA", MARGIN, yPosition,
+                yPosition = agregarTexto(contentStream, LanguageManager.getString("pdf.report.title", "INFORME DE BIBLIOTECA"), MARGIN, yPosition,
                         boldFont, FONT_SIZE_TITLE);
                 yPosition -= LEADING;
 
                 // Fecha de generación
-                String fecha = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-                yPosition = agregarTexto(contentStream, "Fecha de generación: " + fecha, MARGIN, yPosition,
+                String fecha = LocalDate.now().format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(LanguageManager.getLocale()));
+                yPosition = agregarTexto(contentStream, String.format(LanguageManager.getString("pdf.report.date", "Fecha de generación: %s"), fecha), MARGIN, yPosition,
                         normalFont, FONT_SIZE_NORMAL);
                 yPosition -= SECTION_SPACING;
 
                 // Criterios de filtro si existen
                 if (criteriosFiltro != null && !criteriosFiltro.isEmpty()) {
-                    yPosition = agregarTexto(contentStream, "Filtros aplicados:", MARGIN, yPosition,
+                    yPosition = agregarTexto(contentStream, LanguageManager.getString("pdf.report.filters", "Filtros aplicados:"), MARGIN, yPosition,
                             boldFont, FONT_SIZE_SUBHEADING);
                     yPosition -= LEADING / 2;
                     yPosition = agregarTextoMultilinea(contentStream, criteriosFiltro, MARGIN + 10, yPosition,
@@ -141,18 +141,18 @@ public class ServicioExportarPdf {
         yPosition -= LEADING;
 
         // Total de libros
-        yPosition = agregarTexto(contentStream, "Total de libros: " + libros.size(), MARGIN + 10, yPosition,
+        yPosition = agregarTexto(contentStream, String.format(LanguageManager.getString("pdf.report.total", "Total de libros: %d"), libros.size()), MARGIN + 10, yPosition,
                 normalFont, FONT_SIZE_NORMAL);
         yPosition -= LEADING / 2;
 
         // Estadísticas por estado de lectura
         Map<String, Long> porEstado = new HashMap<>();
         for (Libro libro : libros) {
-            String estado = libro.getEstadoLectura() != null ? libro.getEstadoLectura() : "Pendiente";
+            String estado = libro.getEstadoLecturaEnum().getEtiqueta();
             porEstado.put(estado, porEstado.getOrDefault(estado, 0L) + 1);
         }
 
-        yPosition = agregarTexto(contentStream, "Por estado de lectura:", MARGIN + 10, yPosition,
+        yPosition = agregarTexto(contentStream, LanguageManager.getString("pdf.report.by_status", "Por estado de lectura:"), MARGIN + 10, yPosition,
                 normalFont, FONT_SIZE_NORMAL);
         yPosition -= LEADING / 2;
 
@@ -169,11 +169,11 @@ public class ServicioExportarPdf {
         for (Libro libro : libros) {
             String genero = libro.getGenero() != null && !libro.getGenero().isEmpty()
                     ? libro.getGenero()
-                    : "Sin género";
+                    : LanguageManager.getString("stats.genero_desconocido", "Sin género");
             porGenero.put(genero, porGenero.getOrDefault(genero, 0L) + 1);
         }
 
-        yPosition = agregarTexto(contentStream, "Por género (top 5):", MARGIN + 10, yPosition,
+        yPosition = agregarTexto(contentStream, LanguageManager.getString("pdf.report.by_genre", "Por género (top 5):"), MARGIN + 10, yPosition,
                 normalFont, FONT_SIZE_NORMAL);
         yPosition -= LEADING / 2;
 
@@ -220,12 +220,12 @@ public class ServicioExportarPdf {
                 float yPosition = page.getMediaBox().getHeight() - MARGIN;
 
                 // Título de la estantería
-                String tituloEstanteria = estanteria.isEmpty() ? "SIN ESTANTERÍA" : estanteria.toUpperCase(java.util.Locale.ROOT);
+                String tituloEstanteria = estanteria.isEmpty() ? LanguageManager.getString("pdf.report.no_shelf", "SIN ESTANTERÍA") : estanteria.toUpperCase(LanguageManager.getLocale());
                 yPosition = agregarTexto(contentStream, tituloEstanteria, MARGIN, yPosition,
                         boldFont, FONT_SIZE_HEADING);
                 yPosition -= LEADING;
 
-                yPosition = agregarTexto(contentStream, libros.size() + " libro(s)", MARGIN, yPosition,
+                yPosition = agregarTexto(contentStream, String.format(LanguageManager.getString("pdf.report.count", "%d libro(s)"), libros.size()), MARGIN, yPosition,
                         normalFont, FONT_SIZE_SMALL);
                 yPosition -= SECTION_SPACING;
 
@@ -262,13 +262,13 @@ public class ServicioExportarPdf {
             throws IOException {
 
         // Título del libro
-        String titulo = libro.getTitulo() != null ? libro.getTitulo() : "Sin título";
+        String titulo = libro.getTitulo() != null ? libro.getTitulo() : LanguageManager.getString("book.untitled", "Sin título");
         yPosition = agregarTexto(contentStream, "• " + titulo, MARGIN + 10, yPosition, boldFont, FONT_SIZE_SUBHEADING);
         yPosition -= LEADING / 2;
 
         // Autor
         if (libro.getAutor() != null && !libro.getAutor().isEmpty()) {
-            yPosition = agregarTexto(contentStream, "  Autor: " + libro.getAutor(), MARGIN + 15, yPosition,
+            yPosition = agregarTexto(contentStream, "  " + String.format(LanguageManager.getString("pdf.report.author", "Autor: %s"), libro.getAutor()), MARGIN + 15, yPosition,
                     normalFont, FONT_SIZE_SMALL);
             yPosition -= LEADING / 2;
         }
@@ -276,10 +276,10 @@ public class ServicioExportarPdf {
         // Editorial y año
         String editorialAnio = "";
         if (libro.getEditorial() != null && !libro.getEditorial().isEmpty()) {
-            editorialAnio = "Editorial: " + libro.getEditorial();
+            editorialAnio = String.format(LanguageManager.getString("pdf.report.publisher", "Editorial: %s"), libro.getEditorial());
         }
         if (libro.getAño() != null && !libro.getAño().isEmpty()) {
-            editorialAnio += (editorialAnio.isEmpty() ? "" : " | ") + "Año: " + libro.getAño();
+            editorialAnio += (editorialAnio.isEmpty() ? "" : " | ") + String.format(LanguageManager.getString("pdf.report.year", "Año: %s"), libro.getAño());
         }
         if (!editorialAnio.isEmpty()) {
             yPosition = agregarTexto(contentStream, "  " + editorialAnio, MARGIN + 15, yPosition,
@@ -289,7 +289,7 @@ public class ServicioExportarPdf {
 
         // Género
         if (libro.getGenero() != null && !libro.getGenero().isEmpty()) {
-            yPosition = agregarTexto(contentStream, "  Género: " + libro.getGenero(), MARGIN + 15, yPosition,
+            yPosition = agregarTexto(contentStream, "  " + String.format(LanguageManager.getString("pdf.report.genre", "Género: %s"), libro.getGenero()), MARGIN + 15, yPosition,
                     normalFont, FONT_SIZE_SMALL);
             yPosition -= LEADING / 2;
         }
@@ -302,9 +302,9 @@ public class ServicioExportarPdf {
         }
 
         // Cantidad y estado
-        String cantidadEstado = "Cantidad: " + libro.getCantidad();
-        String estado = libro.getEstadoLectura() != null ? libro.getEstadoLectura() : "Pendiente";
-        cantidadEstado += " | Estado: " + estado;
+        String cantidadEstado = String.format(LanguageManager.getString("pdf.report.quantity", "Cantidad: %d"), libro.getCantidad());
+        String estado = libro.getEstadoLecturaEnum().getEtiqueta();
+        cantidadEstado += " | " + String.format(LanguageManager.getString("pdf.report.status", "Estado: %s"), estado);
         yPosition = agregarTexto(contentStream, "  " + cantidadEstado, MARGIN + 15, yPosition,
                 normalFont, FONT_SIZE_SMALL);
         yPosition -= LEADING / 2;

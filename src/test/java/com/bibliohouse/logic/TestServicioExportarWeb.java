@@ -48,5 +48,29 @@ class TestServicioExportarWeb {
         String js = html.substring(inicioScript);
         assertFalse(js.contains("java."), "El JavaScript generado no debe contener código Java");
         assertTrue(js.contains("toLowerCase()"));
+        assertFalse(js.contains("__TXT_"), "Los textos del buscador se sustituyen por los traducidos");
+    }
+
+    @Test
+    void testCatalogoEnIngles() throws Exception {
+        java.util.Locale anterior = LanguageManager.getLocale();
+        try {
+            LanguageManager.setLocale(java.util.Locale.ENGLISH);
+            Libro libro = new Libro("Title", "Author", "Publisher", "2020", "Novel", "9788401337208", null);
+            File destino = new File(tempDir, "catalog.html");
+            assertTrue(new ServicioExportarWeb().exportarCatalogoWeb(List.of(libro), destino, "My library",
+                    ServicioExportarWeb.ModoAgrupacion.GENERO));
+            String html = Files.readString(destino.toPath(), StandardCharsets.UTF_8);
+            assertTrue(html.contains("<html lang=\"en\">"));
+            assertTrue(html.contains("books found"));
+            assertFalse(html.contains("Generado el"));
+        } finally {
+            LanguageManager.setLocale(anterior);
+        }
+    }
+
+    @Test
+    void testTextoJsEscapaComillasYEtiquetas() {
+        assertEquals("'l\\'escola \\u003c/script\\u003e'", ServicioExportarWeb.textoJs("l'escola </script>"));
     }
 }

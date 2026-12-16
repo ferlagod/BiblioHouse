@@ -1071,9 +1071,9 @@ public class PrimaryController implements Initializable {
                 String msg;
                 if (overdueLoans.size() == 1) {
                     Prestamo p = overdueLoans.get(0);
-                    msg = "El libro '" + p.getTituloLibro() + "' prestado a " + p.getNombreSocio() + " está " + prestamoService.calcularDiasRetraso(p, dueDaysLimit) + " días retrasado.";
+                    msg = String.format(LanguageManager.getString("loan.banner.one", "El libro '%s' prestado a %s está %d días retrasado."), p.getTituloLibro(), p.getNombreSocio(), prestamoService.calcularDiasRetraso(p, dueDaysLimit));
                 } else {
-                    msg = "Tienes " + overdueLoans.size() + " libros pendientes de devolución cuyo plazo ha vencido.";
+                    msg = String.format(LanguageManager.getString("loan.banner.many", "Tienes %d libros pendientes de devolución cuyo plazo ha vencido."), overdueLoans.size());
                 }
                 lblTextoBannerPrestamos.setText(msg);
                 SystemNotificationService.notificarAlerta(LanguageManager.getString("ui.prestamos_vencidos", "Préstamos Vencidos"), msg);

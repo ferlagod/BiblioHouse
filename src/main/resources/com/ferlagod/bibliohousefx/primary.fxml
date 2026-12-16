@@ -40,7 +40,7 @@
                                 </Menu>
                                 <Menu fx:id="menuHerramientas" text="%menu.tools">
                                     <items>
-                                        <MenuItem accelerator="Shortcut+K" onAction="#abrirPaletaComandos" text="Paleta de Comandos / Búsqueda rápida" />
+                                        <MenuItem accelerator="Shortcut+K" onAction="#abrirPaletaComandos" text="%menu.command_palette" />
                                         <SeparatorMenuItem />
                                         <MenuItem onAction="#buscarDuplicados" text="%menu.duplicates" />
                                         <MenuItem onAction="#buscarPortadasFaltantes" text="%menu.tools.fetch_covers" />
@@ -69,9 +69,9 @@
                             </menus>
                         </MenuBar>
                         <HBox alignment="CENTER_RIGHT" spacing="10.0" style="-fx-padding: 0 14 0 0;">
-                            <Button fx:id="btnSyncRapido" accessibleRole="BUTTON" accessibleText="Sincronizar biblioteca con NextCloud" onAction="#sincronizarNextCloudManual" styleClass="sync-btn-top" text=" Sincronizar">
+                            <Button fx:id="btnSyncRapido" accessibleRole="BUTTON" accessibleText="%sync.button.accessible" onAction="#sincronizarNextCloudManual" styleClass="sync-btn-top" text="%sync.button">
                                 <tooltip>
-                                    <Tooltip text="Sincronizar biblioteca y portadas con NextCloud" />
+                                    <Tooltip text="%sync.button.tooltip" />
                                 </tooltip>
                             </Button>
                         </HBox>
@@ -79,10 +79,10 @@
                     <HBox fx:id="bannerPrestamos" managed="false" visible="false" mouseTransparent="true" alignment="CENTER_LEFT" spacing="15.0" style="-fx-background-color: #fff3e0; -fx-padding: 10 20; -fx-border-color: #ffb74d; -fx-border-width: 0 0 1 0;">
                         <FontIcon iconLiteral="fth-alert-triangle" iconSize="20" iconColor="#e65100" />
                         <VBox spacing="2.0" HBox.hgrow="ALWAYS">
-                            <Label text="Préstamos Vencidos" style="-fx-font-weight: bold; -fx-text-fill: #e65100; -fx-font-size: 14px;" />
-                            <Label fx:id="lblTextoBannerPrestamos" text="Tienes libros pendientes de devolución." style="-fx-text-fill: #e65100;" />
+                            <Label text="%ui.prestamos_vencidos" style="-fx-font-weight: bold; -fx-text-fill: #e65100; -fx-font-size: 14px;" />
+                            <Label fx:id="lblTextoBannerPrestamos" text="%loan.banner.default" style="-fx-text-fill: #e65100;" />
                         </VBox>
-                        <Button text="Revisar" onAction="#irAPrestamos" style="-fx-background-color: #e65100; -fx-text-fill: white; -fx-font-weight: bold;" />
+                        <Button text="%loan.banner.review" onAction="#irAPrestamos" style="-fx-background-color: #e65100; -fx-text-fill: white; -fx-font-weight: bold;" />
                     </HBox>
                 </VBox>
             </top>
@@ -124,7 +124,7 @@
                             </content>
                         </Tab>
 
-                        <Tab closable="false" text="Sagas">
+                        <Tab closable="false" text="%tab.sagas">
                             <content>
                                 <fx:include fx:id="pestanaSagas" source="sagas.fxml" />
                             </content>

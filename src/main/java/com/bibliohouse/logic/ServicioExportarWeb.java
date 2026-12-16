@@ -102,7 +102,7 @@ public class ServicioExportarWeb {
      */
     private String generarHTML(List<Libro> libros, String nombreBiblioteca, ModoAgrupacion modo) {
         StringBuilder html = new StringBuilder();
-        String fecha = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        String fecha = LocalDate.now().format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(LanguageManager.getLocale()));
 
         // Estadísticas
         long totalLibros = libros.size();
@@ -119,10 +119,10 @@ public class ServicioExportarWeb {
         Map<String, List<Libro>> grupos = agruparLibros(libros, modo);
 
         // === HTML ===
-        html.append("<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n");
+        html.append("<!DOCTYPE html>\n<html lang=\"").append(escapeHtml(LanguageManager.getLocale().getLanguage())).append("\">\n<head>\n");
         html.append("<meta charset=\"UTF-8\">\n");
         html.append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n");
-        html.append("<meta name=\"description\" content=\"Catálogo de biblioteca personal generado con BiblioHouse\">\n");
+        html.append("<meta name=\"description\" content=\"").append(escapeHtml(LanguageManager.getString("web.catalog.description", "Catálogo de biblioteca personal generado con BiblioHouse"))).append("\">\n");
         html.append("<title>").append(escapeHtml(nombreBiblioteca)).append(" — BiblioHouse</title>\n");
         html.append("<style>\n");
         html.append(generarCSS());
@@ -133,25 +133,25 @@ public class ServicioExportarWeb {
         html.append("<header class=\"hero\">\n");
         html.append("  <div class=\"hero-content\">\n");
         html.append("    <h1 id=\"library-title\">📚 ").append(escapeHtml(nombreBiblioteca)).append("</h1>\n");
-        html.append("    <p class=\"hero-subtitle\">Generado el ").append(fecha).append("</p>\n");
+        html.append("    <p class=\"hero-subtitle\">").append(escapeHtml(String.format(LanguageManager.getString("web.catalog.generated", "Generado el %s"), fecha))).append("</p>\n");
         html.append("    <div class=\"stats\">\n");
-        html.append("      <div class=\"stat\"><span class=\"stat-num\">").append(totalLibros).append("</span><span class=\"stat-label\">Libros</span></div>\n");
-        html.append("      <div class=\"stat\"><span class=\"stat-num\">").append(autoresUnicos).append("</span><span class=\"stat-label\">Autores</span></div>\n");
-        html.append("      <div class=\"stat\"><span class=\"stat-num\">").append(generosUnicos).append("</span><span class=\"stat-label\">Géneros</span></div>\n");
+        html.append("      <div class=\"stat\"><span class=\"stat-num\">").append(totalLibros).append("</span><span class=\"stat-label\">").append(escapeHtml(LanguageManager.getString("web.catalog.books", "Libros"))).append("</span></div>\n");
+        html.append("      <div class=\"stat\"><span class=\"stat-num\">").append(autoresUnicos).append("</span><span class=\"stat-label\">").append(escapeHtml(LanguageManager.getString("web.catalog.authors", "Autores"))).append("</span></div>\n");
+        html.append("      <div class=\"stat\"><span class=\"stat-num\">").append(generosUnicos).append("</span><span class=\"stat-label\">").append(escapeHtml(LanguageManager.getString("web.catalog.genres", "Géneros"))).append("</span></div>\n");
         html.append("    </div>\n");
         html.append("  </div>\n");
         html.append("</header>\n");
 
         // Search bar
         html.append("<div class=\"search-container\">\n");
-        html.append("  <input type=\"text\" id=\"searchInput\" placeholder=\"🔍 Buscar por título, autor o género...\" autocomplete=\"off\">\n");
+        html.append("  <input type=\"text\" id=\"searchInput\" placeholder=\"🔍 ").append(escapeHtml(LanguageManager.getString("web.catalog.search", "Buscar por título, autor o género..."))).append("\" autocomplete=\"off\">\n");
         html.append("  <div id=\"searchCount\" class=\"search-count\"></div>\n");
         html.append("</div>\n");
 
         // Secciones por categoría
         html.append("<main id=\"catalog\">\n");
         for (Map.Entry<String, List<Libro>> entry : grupos.entrySet()) {
-            String categoria = entry.getKey().isEmpty() ? "Sin clasificar" : entry.getKey();
+            String categoria = entry.getKey().isEmpty() ? LanguageManager.getString("web.catalog.unclassified", "Sin clasificar") : entry.getKey();
             List<Libro> librosCategoria = entry.getValue();
 
             html.append("<section class=\"category\" data-category=\"")
@@ -173,17 +173,21 @@ public class ServicioExportarWeb {
 
         // No-results message
         html.append("<div id=\"noResults\" class=\"no-results\" style=\"display:none;\">\n");
-        html.append("  <p>😕 No se encontraron libros con ese criterio.</p>\n");
+        html.append("  <p>😕 ").append(escapeHtml(LanguageManager.getString("web.catalog.no_results", "No se encontraron libros con ese criterio."))).append("</p>\n");
         html.append("</div>\n");
 
         // Footer
         html.append("<footer>\n");
-        html.append("  <p>Generado con <a href=\"https://ferlagod.eu\" target=\"_blank\" rel=\"noopener\">BiblioHouse</a> · Software Libre bajo licencia GPL v3</p>\n");
+        String enlace = "<a href=\"https://ferlagod.eu\" target=\"_blank\" rel=\"noopener\">BiblioHouse</a>";
+        html.append("  <p>").append(escapeHtml(LanguageManager.getString("web.catalog.footer",
+                "Generado con %s · Software libre bajo licencia GPL v3")).replace("%s", enlace)).append("</p>\n");
         html.append("</footer>\n");
 
         // JavaScript
         html.append("<script>\n");
-        html.append(generarJavaScript());
+        html.append(generarJavaScript()
+                .replace("__TXT_UNO__", textoJs(LanguageManager.getString("web.catalog.found_one", "1 libro encontrado")))
+                .replace("__TXT_VARIOS__", textoJs(LanguageManager.getString("web.catalog.found_many", "%d libros encontrados"))));
         html.append("</script>\n");
 
         html.append("</body>\n</html>\n");
@@ -195,13 +199,14 @@ public class ServicioExportarWeb {
      */
     private String generarTarjetaLibro(Libro libro) {
         StringBuilder card = new StringBuilder();
-        String titulo = libro.getTitulo() != null ? libro.getTitulo() : "Sin título";
-        String autor = libro.getAutor() != null ? libro.getAutor() : "Autor desconocido";
+        String titulo = libro.getTitulo() != null ? libro.getTitulo() : LanguageManager.getString("book.untitled", "Sin título");
+        String autor = libro.getAutor() != null ? libro.getAutor() : LanguageManager.getString("book.author.default", "Autor desconocido");
         String genero = libro.getGenero() != null ? libro.getGenero() : "";
         String editorial = libro.getEditorial() != null ? libro.getEditorial() : "";
         String anio = libro.getAño() != null ? libro.getAño() : "";
         String serie = libro.getSerie() != null ? libro.getSerie() : "";
-        String estado = libro.getEstadoLectura() != null ? libro.getEstadoLectura() : "Pendiente";
+        EstadoLectura estadoEnum = libro.getEstadoLecturaEnum();
+        String estado = estadoEnum.getEtiqueta();
         int calificacion = libro.getCalificacion();
 
         // Portada Base64
@@ -222,7 +227,7 @@ public class ServicioExportarWeb {
         card.append("          </div>\n");
 
         // Badge de estado
-        String badgeClass = "Leído".equals(estado) ? "badge-read" : "Leyendo".equals(estado) ? "badge-reading" : "badge-pending";
+        String badgeClass = estadoEnum == EstadoLectura.LEIDO ? "badge-read" : estadoEnum == EstadoLectura.LEYENDO ? "badge-reading" : "badge-pending";
         card.append("          <span class=\"badge ").append(badgeClass).append("\">").append(escapeHtml(estado)).append("</span>\n");
 
         // Info panel (visible on hover)
@@ -774,7 +779,7 @@ public class ServicioExportarWeb {
                 noResults.style.display = visibleCount === 0 ? 'block' : 'none';
 
                 if (query) {
-                  countEl.textContent = visibleCount + ' libro' + (visibleCount !== 1 ? 's' : '') + ' encontrado' + (visibleCount !== 1 ? 's' : '');
+                  countEl.textContent = visibleCount === 1 ? __TXT_UNO__ : __TXT_VARIOS__.replace('%d', visibleCount);
                 } else {
                   countEl.textContent = '';
                 }
@@ -786,6 +791,25 @@ public class ServicioExportarWeb {
     /**
      * Escapa caracteres especiales para HTML.
      */
+    /**
+     * Literal de cadena JavaScript seguro para incrustar en un {@code <script>}.
+     */
+    static String textoJs(String texto) {
+        StringBuilder sb = new StringBuilder("'");
+        for (char c : (texto == null ? "" : texto).toCharArray()) {
+            switch (c) {
+                case '\\' -> sb.append("\\\\");
+                case '\'' -> sb.append("\\'");
+                case '\n' -> sb.append("\\n");
+                case '\r' -> sb.append("\\r");
+                case '<' -> sb.append("\\u003c");
+                case '>' -> sb.append("\\u003e");
+                default -> sb.append(c);
+            }
+        }
+        return sb.append("'").toString();
+    }
+
     private String escapeHtml(String text) {
         if (text == null) {
             return "";

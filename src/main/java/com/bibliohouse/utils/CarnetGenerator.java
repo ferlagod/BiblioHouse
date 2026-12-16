@@ -135,7 +135,7 @@ public class CarnetGenerator {
                 contentStream.beginText();
                 contentStream.setFont(fontRegular, 7);
                 contentStream.newLineAtOffset(currentX + 10, currentY + CARD_HEIGHT - 28);
-                contentStream.showText(PdfFontHelper.sanitizarTexto("CARNET DE SOCIO", fontRegular));
+                contentStream.showText(PdfFontHelper.sanitizarTexto(com.bibliohouse.logic.LanguageManager.getString("carnet.header", "CARNET DE SOCIO"), fontRegular));
                 contentStream.endText();
 
                 // 5. Datos del Socio (Gris oscuro/Negro)
@@ -154,7 +154,7 @@ public class CarnetGenerator {
                 contentStream.beginText();
                 contentStream.setFont(fontRegular, 9);
                 contentStream.newLineAtOffset(currentX + 10, currentY + 65);
-                contentStream.showText(PdfFontHelper.sanitizarTexto("Socio Nº: " + socio.getNumeroSocio(), fontRegular));
+                contentStream.showText(PdfFontHelper.sanitizarTexto(String.format(com.bibliohouse.logic.LanguageManager.getString("carnet.member_number", "Socio Nº: %d"), socio.getNumeroSocio()), fontRegular));
                 contentStream.endText();
 
                 // 6. Generar y centrar el código de barras
@@ -173,7 +173,7 @@ public class CarnetGenerator {
                     contentStream.beginText();
                     contentStream.setFont(fontRegular, 8);
                     contentStream.newLineAtOffset(currentX + 10, currentY + 20);
-                    contentStream.showText(PdfFontHelper.sanitizarTexto("Error generando código de barras", fontRegular));
+                    contentStream.showText(PdfFontHelper.sanitizarTexto(com.bibliohouse.logic.LanguageManager.getString("carnet.barcode_error", "Error generando código de barras"), fontRegular));
                     contentStream.endText();
                 }
 

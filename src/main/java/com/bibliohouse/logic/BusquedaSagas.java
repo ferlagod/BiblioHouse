@@ -59,22 +59,22 @@ public class BusquedaSagas {
                 .collect(Collectors.toList());
 
         if (librosSinSaga.isEmpty()) {
-            mostrarAlerta("Búsqueda de Sagas", "Búsqueda finalizada", "Todos tus libros ya tienen una saga asignada.");
+            mostrarAlerta(LanguageManager.getString("sagas.search.title", "Búsqueda de sagas"), LanguageManager.getString("sagas.search.done", "Búsqueda finalizada"), LanguageManager.getString("sagas.search.none_missing", "Todos tus libros ya tienen una saga asignada."));
             return;
         }
 
         Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmacion.setTitle("Búsqueda de Sagas Online");
-        confirmacion.setHeaderText("Analizando " + librosSinSaga.size() + " libros sin saga.");
-        confirmacion.setContentText("El programa consultará bases de datos externas para intentar deducir las series. ¿Deseas continuar?");
+        confirmacion.setTitle(LanguageManager.getString("sagas.search.online_title", "Búsqueda de sagas online"));
+        confirmacion.setHeaderText(String.format(LanguageManager.getString("sagas.search.analyzing", "Analizando %d libros sin saga."), librosSinSaga.size()));
+        confirmacion.setContentText(LanguageManager.getString("sagas.search.confirm", "El programa consultará bases de datos externas para intentar deducir las series. ¿Deseas continuar?"));
 
         if (confirmacion.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
             return;
         }
 
         Alert dialogo = new Alert(Alert.AlertType.INFORMATION);
-        dialogo.setTitle("Buscando sagas...");
-        dialogo.setHeaderText("Procesando colección, por favor espera.");
+        dialogo.setTitle(LanguageManager.getString("sagas.search.progress_title", "Buscando sagas..."));
+        dialogo.setHeaderText(LanguageManager.getString("sagas.search.progress", "Procesando colección, por favor espera."));
         dialogo.getDialogPane().getButtonTypes().clear();
         ProgressBar progressBar = new ProgressBar(-1);
         dialogo.getDialogPane().setContent(progressBar);
@@ -122,7 +122,7 @@ public class BusquedaSagas {
                     onComplete.run();
                 }
 
-                mostrarAlerta("Búsqueda de Sagas", "Búsqueda finalizada", "Se han asignado " + totalAct + " sagas nuevas.");
+                mostrarAlerta(LanguageManager.getString("sagas.search.title", "Búsqueda de sagas"), LanguageManager.getString("sagas.search.done", "Búsqueda finalizada"), String.format(LanguageManager.getString("sagas.search.result", "Se han asignado %d sagas nuevas."), totalAct));
             });
         });
         hilo.setDaemon(true);

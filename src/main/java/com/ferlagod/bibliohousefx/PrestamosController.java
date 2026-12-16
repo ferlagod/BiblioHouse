@@ -102,7 +102,7 @@ public class PrestamosController {
                         .findFirst()
                         .map(Libro::getTitulo)
                         .map(javafx.beans.property.SimpleStringProperty::new)
-                        .orElse(new javafx.beans.property.SimpleStringProperty(p.getTituloLibro() + " (Borrado)"));
+                        .orElse(new javafx.beans.property.SimpleStringProperty(String.format(LanguageManager.getString("loan.deleted", "%s (Borrado)"), p.getTituloLibro())));
             }
             return new javafx.beans.property.SimpleStringProperty(p.getTituloLibro());
         });
@@ -114,7 +114,7 @@ public class PrestamosController {
                     .findFirst()
                     .map(Socio::getNombreCompleto)
                     .map(javafx.beans.property.SimpleStringProperty::new)
-                    .orElse(new javafx.beans.property.SimpleStringProperty(p.getNombreSocio() + " (Borrado)"));
+                    .orElse(new javafx.beans.property.SimpleStringProperty(String.format(LanguageManager.getString("loan.deleted", "%s (Borrado)"), p.getNombreSocio())));
         });
 
         colPrestamoFecha.setCellValueFactory(new javafx.scene.control.cell.PropertyValueFactory<>("fechaPrestamoFormateada"));
