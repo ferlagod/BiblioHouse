@@ -51,6 +51,24 @@ public final class AbrirExterno {
     }
 
     /**
+     * Abre el archivo digital de un libro con la aplicación predeterminada.
+     * Como la ruta procede de los datos de la biblioteca (que pueden venir de
+     * un JSON importado o de NextCloud), solo se aceptan extensiones de libro
+     * conocidas y rutas locales: nunca ejecutables, scripts ni rutas UNC.
+     *
+     * @param archivo Archivo digital del libro.
+     * @throws IOException Si el tipo de archivo no está permitido.
+     */
+    public static void abrirArchivoDigital(File archivo) throws IOException {
+        if (!RutasSeguras.esArchivoDigitalPermitido(archivo)) {
+            LOGGER.log(Level.WARNING, "Bloqueada la apertura de un archivo digital no permitido: {0}",
+                    archivo != null ? archivo.getName() : null);
+            throw new IOException("Tipo de archivo digital no permitido");
+        }
+        abrir(archivo);
+    }
+
+    /**
      * Abre el cliente de correo con la dirección indicada.
      *
      * @param mailto URI {@code mailto:}.

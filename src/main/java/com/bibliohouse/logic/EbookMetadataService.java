@@ -105,7 +105,10 @@ public class EbookMetadataService {
             }
         }
 
-        File archivoDestino = new File(dirEbooks, idLibro + extension);
+        if (!extension.matches("\\.[a-z0-9]{1,8}")) {
+            extension = "";
+        }
+        File archivoDestino = new File(dirEbooks, com.bibliohouse.utils.RutasSeguras.idSeguro(idLibro) + extension);
 
         try {
             if (!archivoOrigen.getCanonicalPath().equals(archivoDestino.getCanonicalPath())) {
@@ -562,7 +565,7 @@ public class EbookMetadataService {
                 if (!coversDir.exists()) {
                     coversDir.mkdirs();
                 }
-                File archivoDestino = new File(coversDir, libro.getId() + ".jpg");
+                File archivoDestino = new File(coversDir, com.bibliohouse.utils.RutasSeguras.idSeguro(libro.getId()) + ".jpg");
                 boolean ok = ImageLoader.redimensionarYComprimirPortada(firstPage, archivoDestino);
                 if (ok && archivoDestino.exists() && archivoDestino.length() > 200) {
                     libro.setPortadaURL(archivoDestino.getAbsolutePath());
@@ -598,7 +601,7 @@ public class EbookMetadataService {
         if (!coversDir.exists()) {
             coversDir.mkdirs();
         }
-        File archivoDestino = new File(coversDir, idLibro + ".jpg");
+        File archivoDestino = new File(coversDir, com.bibliohouse.utils.RutasSeguras.idSeguro(idLibro) + ".jpg");
 
         if (nombre.endsWith(".epub")) {
             try (ZipFile zip = new ZipFile(archivoEbook)) {
@@ -783,7 +786,7 @@ public class EbookMetadataService {
             if (!coversDir.exists()) {
                 coversDir.mkdirs();
             }
-            File archivoDestino = new File(coversDir, libro.getId() + ".jpg");
+            File archivoDestino = new File(coversDir, com.bibliohouse.utils.RutasSeguras.idSeguro(libro.getId()) + ".jpg");
             boolean ok = ImageLoader.redimensionarYComprimirPortada(is, archivoDestino);
             if (ok && archivoDestino.exists() && archivoDestino.length() > 200) {
                 libro.setPortadaURL(archivoDestino.getAbsolutePath());
@@ -809,7 +812,7 @@ public class EbookMetadataService {
             if (!coversDir.exists()) {
                 coversDir.mkdirs();
             }
-            File archivoDestino = new File(coversDir, libro.getId() + ".jpg");
+            File archivoDestino = new File(coversDir, com.bibliohouse.utils.RutasSeguras.idSeguro(libro.getId()) + ".jpg");
 
             try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes)) {
                 boolean ok = ImageLoader.redimensionarYComprimirPortada(bais, archivoDestino);
@@ -821,7 +824,7 @@ public class EbookMetadataService {
 
             // Fallback directo en caso de formato no estándar
             String ext = detectarExtensionImagen(bytes);
-            File archivoPortada = new File(coversDir, libro.getId() + ext);
+            File archivoPortada = new File(coversDir, com.bibliohouse.utils.RutasSeguras.idSeguro(libro.getId()) + ext);
             Files.write(archivoPortada.toPath(), bytes);
             libro.setPortadaURL(archivoPortada.getAbsolutePath());
 

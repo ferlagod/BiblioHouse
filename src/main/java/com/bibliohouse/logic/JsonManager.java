@@ -103,6 +103,10 @@ public class JsonManager {
     /**
      * Antigüedad máxima de una marca de borrado antes de purgarse (1 año).
      */
+    /**
+     * Tamaño máximo de un JSON de libros importado por el usuario (50 MB).
+     */
+    private static final long MAX_BYTES_IMPORTACION = 50L * 1024 * 1024;
     private static final long CADUCIDAD_ELIMINADOS_MS = 365L * 24 * 60 * 60 * 1000;
 
     private final Map<String, ProgresoLectura> cacheProgresos = new java.util.concurrent.ConcurrentHashMap<>();
@@ -1079,6 +1083,14 @@ public class JsonManager {
                 libro.setEstanterias(new ArrayList<>());
             }
 
+            // Seguridad: el id se usa como nombre de archivo en covers/ y
+            // ebooks/. Un id manipulado ("../../x") en un JSON importado o
+            // sincronizado podría escribir o borrar fuera de esas carpetas.
+            if (libro.getId() != null && !com.bibliohouse.utils.RutasSeguras.esIdValido(libro.getId())) {
+                LOGGER.log(Level.WARNING, "Id de libro no válido regenerado: {0}", libro.getTitulo());
+                libro.setId(java.util.UUID.randomUUID().toString());
+            }
+
             // 1. Resolver portada
             String url = libro.getPortadaURL();
             if (url != null && !url.isEmpty() && !url.startsWith("http") && !url.contains("default_cover")) {
@@ -1128,17 +1140,21 @@ public class JsonManager {
             if (digital != null && !digital.isBlank() && !digital.startsWith("http")) {
                 String nombreEbook = com.bibliohouse.utils.ImageLoader.extraerNombreArchivo(digital);
                 File ebookLocal = new File(carpetaEbooks, nombreEbook);
-                if (ebookLocal.exists() && ebookLocal.isFile()) {
-                    libro.setRutaArchivoDigital(ebookLocal.getAbsolutePath());
-                } else if (libro.getId() != null) {
+                // Seguridad: la ruta se confina siempre a ebooks/ aunque el
+                // archivo no exista todavía (p. ej. pendiente de sincronizar);
+                // nunca se conserva una ruta absoluta arbitraria del JSON.
+                File confinado = ebookLocal;
+                if (!(ebookLocal.exists() && ebookLocal.isFile()) && libro.getId() != null) {
                     for (String ext : new String[]{".epub", ".pdf", ".mobi", ".azw3", ".cbz"}) {
                         File porId = new File(carpetaEbooks, libro.getId() + ext);
                         if (porId.exists() && porId.isFile()) {
-                            libro.setRutaArchivoDigital(porId.getAbsolutePath());
+                            confinado = porId;
                             break;
                         }
                     }
                 }
+                libro.setRutaArchivoDigital(nombreEbook.isBlank() && confinado == ebookLocal
+                        ? "" : confinado.getAbsolutePath());
             }
         }
     }
@@ -1410,12 +1426,26 @@ public class JsonManager {
         Type tipoLista = new TypeToken<ArrayList<Libro>>() {
         }.getType();
 
+        if (archivo == null || archivo.length() > MAX_BYTES_IMPORTACION) {
+            LOGGER.log(Level.WARNING, "Archivo de importación ausente o demasiado grande (máx. {0} bytes)",
+                    MAX_BYTES_IMPORTACION);
+            return new ArrayList<>();
+        }
+
         try (Reader reader = new FileReader(archivo, java.nio.charset.StandardCharsets.UTF_8)) {
             List<Libro> librosImportados = gson.fromJson(reader, tipoLista);
 
             if (librosImportados == null) {
                 return new ArrayList<>();
             }
+            librosImportados.removeIf(java.util.Objects::isNull);
+            // Seguridad: el JSON es de terceros. Se sanean los id y se
+            // confinan portadas y e-books a covers/ y ebooks/ del usuario,
+            // descartando cualquier ruta absoluta del archivo importado.
+            String base = rutaDatosUsuario != null ? rutaDatosUsuario : APP_BASE_DIRECTORY_PATH;
+            resolverRutasLocales(librosImportados,
+                    base + File.separator + "covers",
+                    base + File.separator + "ebooks");
             return librosImportados;
 
         } catch (IOException | JsonSyntaxException e) {

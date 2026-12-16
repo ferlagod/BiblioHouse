@@ -626,7 +626,9 @@ public class ImageLoader {
             dirCovers.mkdirs();
         }
 
-        String safeId = (idLibro != null && !idLibro.isBlank()) ? idLibro : java.util.UUID.randomUUID().toString();
+        // Seguridad: el id forma parte del nombre de archivo; uno manipulado
+        // ("../../x") escribiría o borraría fuera de covers/.
+        String safeId = RutasSeguras.idSeguro(idLibro);
         File archivoDestino = new File(dirCovers, safeId + ".jpg");
 
         try {

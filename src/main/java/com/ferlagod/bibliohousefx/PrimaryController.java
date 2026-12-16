@@ -1604,13 +1604,13 @@ public class PrimaryController implements Initializable {
                 stage.show();
             } catch (IOException ex) {
                 try {
-                    com.bibliohouse.utils.AbrirExterno.abrir(archivo);
+                    com.bibliohouse.utils.AbrirExterno.abrirArchivoDigital(archivo);
                 } catch (IOException ignored) {
                 }
             }
         } else {
             try {
-                com.bibliohouse.utils.AbrirExterno.abrir(archivo);
+                com.bibliohouse.utils.AbrirExterno.abrirArchivoDigital(archivo);
             } catch (IOException ex) {
                 mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.no_se_pudo_abrir_el_archivo", "No se pudo abrir el archivo digital."));
             }

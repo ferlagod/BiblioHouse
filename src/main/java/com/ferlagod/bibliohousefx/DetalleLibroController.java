@@ -566,7 +566,7 @@ public class DetalleLibroController {
 
     private void abrirExterno(File archivo) {
         try {
-            com.bibliohouse.utils.AbrirExterno.abrir(archivo);
+            com.bibliohouse.utils.AbrirExterno.abrirArchivoDigital(archivo);
         } catch (IOException e) {
             LOGGER.log(java.util.logging.Level.WARNING, "No se pudo abrir el archivo digital", e);
             javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
