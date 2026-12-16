@@ -90,4 +90,29 @@ class TestSeguridadEbook {
         assertNotNull(libro);
         assertEquals("bomba", libro.getTitulo(), "Sin metadatos válidos se usa el nombre del archivo");
     }
+
+    @Test
+    void testExtraerMetadatosNoCopiaYDescarteBorraSoloCopias(@org.junit.jupiter.api.io.TempDir java.io.File dir) throws Exception {
+        java.io.File usuario = new java.io.File(dir, "u");
+        usuario.mkdirs();
+        java.io.File original = new java.io.File(dir, "libro.epub");
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(original))) {
+            z.putNextEntry(new java.util.zip.ZipEntry("mimetype"));
+            z.write("application/epub+zip".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            z.closeEntry();
+        }
+        Libro soloDatos = EbookMetadataService.extraerMetadatos(original, usuario.getAbsolutePath());
+        org.junit.jupiter.api.Assertions.assertNotNull(soloDatos);
+        java.io.File ebooks = new java.io.File(usuario, "ebooks");
+        org.junit.jupiter.api.Assertions.assertTrue(!ebooks.exists() || ebooks.list().length == 0, "No debe copiar el e-book");
+
+        Libro importado = EbookMetadataService.crearLibroDesdeArchivo(original, usuario.getAbsolutePath());
+        java.io.File copia = new java.io.File(importado.getRutaArchivoDigital());
+        org.junit.jupiter.api.Assertions.assertTrue(copia.exists());
+        org.junit.jupiter.api.Assertions.assertTrue(copia.getName().startsWith(importado.getId()), "La copia se nombra con el id del libro");
+
+        EbookMetadataService.descartarArchivosImportados(importado, usuario.getAbsolutePath());
+        org.junit.jupiter.api.Assertions.assertFalse(copia.exists());
+        org.junit.jupiter.api.Assertions.assertTrue(original.exists(), "El original nunca se borra");
+    }
 }

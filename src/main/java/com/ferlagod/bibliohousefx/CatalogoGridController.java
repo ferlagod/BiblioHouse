@@ -31,7 +31,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.ResourceBundle;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
@@ -2531,9 +2530,11 @@ public class CatalogoGridController {
                             .anyMatch(l -> l.getTitulo() != null && l.getTitulo().equalsIgnoreCase(nuevoLibro.getTitulo()));
                     if (existe) {
                         duplicados.add(nuevoLibro.getTitulo());
+                        EbookMetadataService.descartarArchivosImportados(nuevoLibro, rutaUsuario);
                         continue;
                     }
-                    nuevoLibro.setId(UUID.randomUUID().toString());
+                    // El id ya viene del importador y es el que nombra las
+                    // copias en ebooks/ y covers/: no se regenera.
                     listaLibrosCompleta.add(nuevoLibro);
                     ultimo = nuevoLibro;
                     importados++;

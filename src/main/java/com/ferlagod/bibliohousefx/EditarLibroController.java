@@ -86,6 +86,7 @@ public class EditarLibroController {
     private ComboBox<String> cmbNuevaEstanteria;
     private Libro libro;
     private String rutaPortadaActual;
+    private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger(EditarLibroController.class.getName());
     private boolean guardado = false;
     private ObservableList<String> modeloEstanterias;
     private String rutaUsuario;
@@ -96,6 +97,9 @@ public class EditarLibroController {
     @FXML
     private javafx.scene.control.Button btnDesvincular;
     private String rutaArchivoDigitalActual;
+    // Portada extraída de un e-book a covers/ con un id provisional; al
+    // guardar se copia con el id real y esta copia se borra (también al cancelar).
+    private String portadaExtraidaTemporal;
 
     /**
      * Configuración inicial de la ventana. Prepara los desplegables de
@@ -154,9 +158,11 @@ public class EditarLibroController {
                     actualizarVistaArchivoDigital();
 
                     // Intentar extraer portada del ebook
-                    Libro temp = EbookMetadataService.crearLibroDesdeArchivo(file, this.rutaUsuario);
+                    Libro temp = EbookMetadataService.extraerMetadatos(file, this.rutaUsuario);
                     if (temp != null && temp.getPortadaURL() != null && !temp.getPortadaURL().isEmpty()) {
+                        descartarPortadaTemporal();
                         rutaPortadaActual = temp.getPortadaURL();
+                        portadaExtraidaTemporal = rutaPortadaActual;
                         com.bibliohouse.utils.ImageLoader.load(rutaPortadaActual, imgPortada, 300, 450);
                     }
                     success = true;
@@ -425,6 +431,10 @@ public class EditarLibroController {
                     this.rutaUsuario
             );
         }
+        if (portadaExtraidaTemporal != null && !portadaExtraidaTemporal.equals(rutaPortadaActual)) {
+            descartarPortadaTemporal();
+        }
+        portadaExtraidaTemporal = null;
 
         // Guardar portada
         libro.setPortadaURL(rutaPortadaActual);
@@ -449,7 +459,25 @@ public class EditarLibroController {
     @FXML
     private void cancelar(ActionEvent event) {
         guardado = false;
+        descartarPortadaTemporal();
         cerrar();
+    }
+
+    /**
+     * Borra la portada provisional extraída de un e-book si no llegó a usarse.
+     */
+    private void descartarPortadaTemporal() {
+        if (portadaExtraidaTemporal != null && rutaUsuario != null) {
+            File f = new File(portadaExtraidaTemporal);
+            if (com.bibliohouse.utils.RutasSeguras.estaDentroDe(new File(rutaUsuario, "covers"), f)) {
+                try {
+                    java.nio.file.Files.deleteIfExists(f.toPath());
+                } catch (java.io.IOException e) {
+                    LOGGER.log(java.util.logging.Level.FINE, "No se pudo borrar la portada provisional", e);
+                }
+            }
+        }
+        portadaExtraidaTemporal = null;
     }
 
     /**
@@ -576,9 +604,11 @@ public class EditarLibroController {
 
             // Si la portada está vacía, intentar extraerla del ebook
             if (rutaPortadaActual == null || rutaPortadaActual.isEmpty()) {
-                com.bibliohouse.logic.Libro temp = EbookMetadataService.crearLibroDesdeArchivo(file, this.rutaUsuario);
+                com.bibliohouse.logic.Libro temp = EbookMetadataService.extraerMetadatos(file, this.rutaUsuario);
                 if (temp != null && temp.getPortadaURL() != null && !temp.getPortadaURL().isEmpty()) {
+                    descartarPortadaTemporal();
                     rutaPortadaActual = temp.getPortadaURL();
+                    portadaExtraidaTemporal = rutaPortadaActual;
                     com.bibliohouse.utils.ImageLoader.load(rutaPortadaActual, imgPortada, 300, 450);
                 }
             }

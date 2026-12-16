@@ -162,6 +162,26 @@ public class EbookMetadataService {
      * @return Un nuevo Libro con los datos extraídos y marcado como digital.
      */
     public static Libro crearLibroDesdeArchivo(File archivo, String rutaUsuario) {
+        Libro libro = extraerMetadatos(archivo, rutaUsuario);
+        if (libro != null) {
+            String rutaCopiada = hacerEbookLocalOffline(archivo.getAbsolutePath(), libro.getId(), rutaUsuario);
+            libro.setRutaArchivoDigital(rutaCopiada);
+        }
+        return libro;
+    }
+
+    /**
+     * Extrae metadatos y portada de un e-book <b>sin</b> copiar el archivo a
+     * {@code ebooks/}. Útil cuando solo se quiere la portada o los datos (p.
+     * ej. en el formulario de edición, donde el archivo se copia al guardar) y
+     * así no quedan copias huérfanas si el usuario cancela.
+     *
+     * @param archivo El archivo EPUB, PDF o MOBI.
+     * @param rutaUsuario Ruta del directorio del usuario para guardar portadas.
+     * @return Libro con los metadatos (su ruta digital apunta al original), o
+     * {@code null} si el archivo no existe o no es un e-book soportado.
+     */
+    public static Libro extraerMetadatos(File archivo, String rutaUsuario) {
         if (archivo == null || !archivo.exists()) {
             return null;
         }
@@ -181,12 +201,42 @@ public class EbookMetadataService {
 
         if (libro != null) {
             libro.setEsDigital(true);
-            String rutaCopiada = hacerEbookLocalOffline(archivo.getAbsolutePath(), libro.getId(), rutaUsuario);
-            libro.setRutaArchivoDigital(rutaCopiada);
+            libro.setRutaArchivoDigital(archivo.getAbsolutePath());
             libro.setPoseido(true);
         }
 
         return libro;
+    }
+
+    /**
+     * Borra las copias que {@link #crearLibroDesdeArchivo} dejó en
+     * {@code ebooks/} y {@code covers/} para un libro que finalmente no se
+     * añade (p. ej. porque ya existía). Solo toca archivos dentro de esas
+     * carpetas del usuario; nunca el original.
+     *
+     * @param libro Libro importado y descartado.
+     * @param rutaUsuario Carpeta del usuario.
+     */
+    public static void descartarArchivosImportados(Libro libro, String rutaUsuario) {
+        if (libro == null || rutaUsuario == null) {
+            return;
+        }
+        borrarSiEstaEn(libro.getRutaArchivoDigital(), new File(rutaUsuario, "ebooks"));
+        borrarSiEstaEn(libro.getPortadaURL(), new File(rutaUsuario, "covers"));
+    }
+
+    private static void borrarSiEstaEn(String ruta, File carpeta) {
+        if (ruta == null || ruta.isBlank() || ruta.startsWith("http")) {
+            return;
+        }
+        File f = new File(ruta);
+        if (com.bibliohouse.utils.RutasSeguras.estaDentroDe(carpeta, f)) {
+            try {
+                Files.deleteIfExists(f.toPath());
+            } catch (IOException e) {
+                LOGGER.log(Level.FINE, "No se pudo borrar la copia descartada: " + f.getName(), e);
+            }
+        }
     }
 
     // ==================== EPUB ====================
