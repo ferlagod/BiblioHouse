@@ -73,4 +73,17 @@ class TestServicioExportarWeb {
     void testTextoJsEscapaComillasYEtiquetas() {
         assertEquals("'l\\'escola \\u003c/script\\u003e'", ServicioExportarWeb.textoJs("l'escola </script>"));
     }
+
+    @Test
+    void testLibroEnVariasEstanteriasYUtf8() throws Exception {
+        Libro libro = new Libro("Año de la peña", "Autora", "Editorial", "2020", "Novela", "9788401337208", null);
+        libro.setEstanterias(new java.util.ArrayList<>(List.of("Favoritos", "Clásicos")));
+        File destino = new File(tempDir, "varias.html");
+        assertTrue(new ServicioExportarWeb().exportarCatalogoWeb(List.of(libro), destino, "Biblioteca",
+                ServicioExportarWeb.ModoAgrupacion.ESTANTERIA));
+        String html = Files.readString(destino.toPath(), StandardCharsets.UTF_8);
+        assertTrue(html.contains("Año de la peña"), "El archivo se escribe en UTF-8");
+        int apariciones = html.split("class=\"book-card\"", -1).length - 1;
+        assertEquals(2, apariciones, "El libro aparece en sus dos estanterías");
+    }
 }

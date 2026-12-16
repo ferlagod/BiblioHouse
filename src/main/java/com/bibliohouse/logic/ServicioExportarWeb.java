@@ -22,7 +22,6 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Writer;
 import java.time.LocalDate;
@@ -83,25 +82,49 @@ public class ServicioExportarWeb {
      */
     public boolean exportarCatalogoWeb(List<Libro> libros, File archivoDestino,
             String nombreBiblioteca, ModoAgrupacion modo) {
-        try {
-            String html = generarHTML(libros, nombreBiblioteca, modo);
-            try (Writer writer = new FileWriter(archivoDestino)) {
-                writer.write(html);
-                writer.flush();
-            }
+        // Se escribe directamente al archivo (antes se montaba todo el HTML,
+        // portadas incluidas, en memoria) y siempre en UTF-8, que es lo que
+        // declara la página (FileWriter usaba la codificación del sistema)
+        try (Writer writer = new java.io.BufferedWriter(new java.io.OutputStreamWriter(
+                new java.io.FileOutputStream(archivoDestino), java.nio.charset.StandardCharsets.UTF_8), 1 << 16)) {
+            generarHTML(libros, nombreBiblioteca, modo, new Salida(writer));
             LOGGER.log(Level.INFO, "Catálogo web generado: {0}", archivoDestino.getAbsolutePath());
             return true;
-        } catch (IOException e) {
+        } catch (IOException | java.io.UncheckedIOException e) {
             LOGGER.log(Level.SEVERE, "Error al generar el catálogo web", e);
             return false;
         }
     }
 
     /**
-     * Genera el HTML completo del catálogo como un String.
+     * Envoltorio mínimo de un {@link Writer} con {@code append} encadenable
+     * para escribir el HTML por partes.
      */
-    private String generarHTML(List<Libro> libros, String nombreBiblioteca, ModoAgrupacion modo) {
-        StringBuilder html = new StringBuilder();
+    private static final class Salida {
+
+        private final Writer writer;
+
+        Salida(Writer writer) {
+            this.writer = writer;
+        }
+
+        Salida append(Object valor) {
+            try {
+                writer.write(String.valueOf(valor));
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            return this;
+        }
+    }
+
+    /**
+     * Escribe el HTML completo del catálogo en la salida indicada.
+     */
+    private void generarHTML(List<Libro> libros, String nombreBiblioteca, ModoAgrupacion modo, Salida html) {
+        // Un libro en varias estanterías aparece varias veces: su tarjeta (con
+        // la portada ya comprimida en Base64) se genera una sola vez
+        Map<String, String> tarjetasGeneradas = new java.util.HashMap<>();
         String fecha = LocalDate.now().format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(LanguageManager.getLocale()));
 
         // Estadísticas
@@ -162,7 +185,9 @@ public class ServicioExportarWeb {
             html.append("    <div class=\"books-row\">\n");
 
             for (Libro libro : librosCategoria) {
-                html.append(generarTarjetaLibro(libro));
+                html.append(libro.getId() != null
+                        ? tarjetasGeneradas.computeIfAbsent(libro.getId(), k -> generarTarjetaLibro(libro))
+                        : generarTarjetaLibro(libro));
             }
 
             html.append("    </div>\n");
@@ -191,7 +216,6 @@ public class ServicioExportarWeb {
         html.append("</script>\n");
 
         html.append("</body>\n</html>\n");
-        return html.toString();
     }
 
     /**
