@@ -18,6 +18,7 @@
 package com.ferlagod.bibliohousefx;
 
 
+import com.bibliohouse.utils.MensajesError;
 import com.bibliohouse.logic.LanguageManager;
 import com.google.zxing.BinaryBitmap;
 import com.google.zxing.MultiFormatReader;
@@ -178,7 +179,7 @@ public class EscanerController {
                         Alert alert = new Alert(AlertType.ERROR);
                         alert.setTitle(LanguageManager.getString("ui.error_critico", "Error Crítico"));
                         alert.setHeaderText(LanguageManager.getString("ui.fallo_al_iniciar_camara", "Fallo al iniciar cámara"));
-                        alert.setContentText(LanguageManager.getString("ui.ocurrio_un_error_inesperado", "Ocurrió un error inesperado: ") + e.getMessage());
+                        alert.setContentText(LanguageManager.getString("ui.ocurrio_un_error_inesperado", "Ocurrió un error inesperado: ") + MensajesError.amigable(e));
                         alert.showAndWait();
                         cerrarVentana();
                     });

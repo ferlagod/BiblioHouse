@@ -18,6 +18,7 @@
 package com.ferlagod.bibliohousefx;
 
 
+import com.bibliohouse.utils.MensajesError;
 import com.bibliohouse.logic.LanguageManager;
 import com.bibliohouse.logic.JsonManager;
 import com.bibliohouse.logic.Socio;
@@ -46,6 +47,8 @@ import javafx.stage.FileChooser;
  * @version 2.3
  */
 public class SociosManagerController {
+
+    private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger(SociosManagerController.class.getName());
 
     @FXML
     private TableView<Socio> tablaSocios;
@@ -258,7 +261,8 @@ public class SociosManagerController {
                 alert.showAndWait();
 
             } catch (IOException e) {
-                mostrarAlerta(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.ocurrio_un_error_al_generar_el", "Ocurrió un error al generar el PDF: ") + e.getMessage());
+                LOGGER.log(java.util.logging.Level.WARNING, "Error mostrado al usuario", e);
+                mostrarAlerta(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.ocurrio_un_error_al_generar_el", "Ocurrió un error al generar el PDF: ") + MensajesError.amigable(e));
             }
         }
     }

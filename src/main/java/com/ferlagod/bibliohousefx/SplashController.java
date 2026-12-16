@@ -17,6 +17,7 @@
  */
 package com.ferlagod.bibliohousefx;
 
+import com.bibliohouse.utils.MensajesError;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
@@ -170,7 +171,8 @@ public class SplashController implements Initializable {
             alerta.setHeaderText(com.bibliohouse.logic.LanguageManager.getString("splash.error.header", "No se pudo preparar la aplicación"));
             alerta.setContentText(String.format(com.bibliohouse.logic.LanguageManager.getString("splash.error.content",
                     "Comprueba que tienes permiso de escritura en la carpeta BiblioHouse. Detalle: %s"),
-                    error != null ? error.getMessage() : ""));
+                    MensajesError.amigable(error)));
+            MensajesError.anadirDetalles(alerta, error);
             alerta.showAndWait();
             // Se continúa igualmente: la pantalla de inicio informará si falta algo
             App.getApp().loadWelcome();

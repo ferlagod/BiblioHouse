@@ -90,6 +90,8 @@ public class ImportarExportarBD {
             if (importados != null && !importados.isEmpty()) {
                 Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
                 alert.setTitle(LanguageManager.getString("io.import.dialog", "Importar"));
+                alert.setHeaderText(String.format(LanguageManager.getString("io.import.summary",
+                        "El archivo contiene %d libros. Tu biblioteca tiene ahora %d."), importados.size(), listaLibrosCompleta.size()));
                 alert.setContentText(LanguageManager.getString("io.import.question", "¿Añadir a los existentes o reemplazar todo?"));
 
                 ButtonType btnAdd = new ButtonType(LanguageManager.getString("io.import.add", "Añadir"));
@@ -99,6 +101,10 @@ public class ImportarExportarBD {
                 alert.getButtonTypes().setAll(btnAdd, btnReplace, btnCancel);
 
                 Optional<ButtonType> res = alert.showAndWait();
+                if (res.isPresent() && res.get() == btnReplace && !listaLibrosCompleta.isEmpty()
+                        && !confirmarReemplazo(listaLibrosCompleta.size(), importados.size())) {
+                    return;
+                }
                 if (res.isPresent()) {
                     if (res.get() == btnAdd) {
                         listaLibrosCompleta.addAll(importados);
@@ -114,8 +120,34 @@ public class ImportarExportarBD {
                         }
                     }
                 }
+            } else {
+                mostrarAlerta(LanguageManager.getString("io.import.dialog", "Importar"),
+                        LanguageManager.getString("io.import.empty", "El archivo no contiene libros válidos. No se ha cambiado nada."));
             }
         }
+    }
+
+    /**
+     * Pide una segunda confirmación antes de reemplazar la biblioteca, diciendo
+     * cuántos libros se van a borrar. El botón por defecto es Cancelar.
+     *
+     * @param actuales Libros que hay ahora en la biblioteca.
+     * @param nuevos Libros que se van a cargar.
+     * @return {@code true} si el usuario confirma.
+     */
+    private boolean confirmarReemplazo(int actuales, int nuevos) {
+        Alert aviso = new Alert(Alert.AlertType.WARNING);
+        aviso.setTitle(LanguageManager.getString("io.import.replace", "Reemplazar"));
+        aviso.setHeaderText(String.format(LanguageManager.getString("io.import.replace.header",
+                "Se borrarán los %d libros de tu biblioteca"), actuales));
+        aviso.setContentText(String.format(LanguageManager.getString("io.import.replace.body",
+                "Se sustituirán por los %d libros del archivo. Esta acción no se puede deshacer."), nuevos));
+        ButtonType btnSi = new ButtonType(LanguageManager.getString("io.import.replace.confirm", "Borrar y reemplazar"), ButtonBar.ButtonData.OK_DONE);
+        ButtonType btnNo = new ButtonType(LanguageManager.getString("common.cancel", "Cancelar"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        aviso.getButtonTypes().setAll(btnNo, btnSi);
+        ((javafx.scene.control.Button) aviso.getDialogPane().lookupButton(btnSi)).setDefaultButton(false);
+        ((javafx.scene.control.Button) aviso.getDialogPane().lookupButton(btnNo)).setDefaultButton(true);
+        return aviso.showAndWait().orElse(btnNo) == btnSi;
     }
 
     /**

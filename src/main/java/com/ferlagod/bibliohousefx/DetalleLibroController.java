@@ -17,6 +17,7 @@
  */
 package com.ferlagod.bibliohousefx;
 
+import com.bibliohouse.utils.MensajesError;
 import java.util.List;
 import com.bibliohouse.logic.Libro;
 import com.bibliohouse.logic.EstadoLectura;
@@ -661,7 +662,8 @@ public class DetalleLibroController {
             err.setTitle(LanguageManager.getString("detail.convert.error.title", "Error de Conversión"));
             err.setHeaderText(LanguageManager.getString("detail.convert.error.header", "No pudimos realizar la conversión."));
             String formatMsg = LanguageManager.getString("detail.convert.error.content", "Asegúrate de tener Calibre instalado. Si ya lo tienes, el comando 'ebook-convert' no está en el PATH.\n\nDetalle: %s");
-            err.setContentText(String.format(formatMsg, task.getException().getMessage()));
+            err.setContentText(String.format(formatMsg, MensajesError.amigable(task.getException())));
+            MensajesError.anadirDetalles(err, task.getException());
             err.show();
         });
 

@@ -17,6 +17,7 @@
  */
 package com.ferlagod.bibliohousefx;
 
+import com.bibliohouse.utils.MensajesError;
 import com.bibliohouse.logic.AppEventBus;
 import com.bibliohouse.logic.JsonManager;
 import com.bibliohouse.logic.LanguageManager;
@@ -419,7 +420,8 @@ public class ConfiguracionController {
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle(resources.getString("config.sync.test.critical.title"));
             alert.setHeaderText(resources.getString("config.sync.test.critical.header"));
-            alert.setContentText(task.getException().getMessage());
+            alert.setContentText(MensajesError.amigable(task.getException()));
+            MensajesError.anadirDetalles(alert, task.getException());
             alert.showAndWait();
         });
 
@@ -465,13 +467,14 @@ public class ConfiguracionController {
         task.setOnFailed(e -> {
             lblNextcloudStatus.setStyle("-fx-font-size: 12px; -fx-text-fill: -color-danger-fg;");
             lblNextcloudStatus.setText(MessageFormat.format(resources.getString("config.sync.upload.error"),
-                    task.getException().getMessage()));
+                    MensajesError.amigable(task.getException())));
 
             // Mostrar alerta de ERROR
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle(resources.getString("config.sync.upload.error.title"));
             alert.setHeaderText(resources.getString("config.sync.upload.error.header"));
-            alert.setContentText(task.getException().getMessage());
+            alert.setContentText(MensajesError.amigable(task.getException()));
+            MensajesError.anadirDetalles(alert, task.getException());
             alert.showAndWait();
         });
 
@@ -533,13 +536,14 @@ public class ConfiguracionController {
         task.setOnFailed(e -> {
             lblNextcloudStatus.setStyle("-fx-font-size: 12px; -fx-text-fill: -color-danger-fg;");
             lblNextcloudStatus.setText(MessageFormat.format(resources.getString("config.sync.download.error"),
-                    task.getException().getMessage()));
+                    MensajesError.amigable(task.getException())));
 
             // Mostrar alerta de ERROR
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle(resources.getString("config.sync.download.error.title"));
             alert.setHeaderText(resources.getString("config.sync.download.error.header"));
-            alert.setContentText(task.getException().getMessage());
+            alert.setContentText(MensajesError.amigable(task.getException()));
+            MensajesError.anadirDetalles(alert, task.getException());
             alert.showAndWait();
         });
 
@@ -687,7 +691,7 @@ public class ConfiguracionController {
                 mostrarAlerta(resources.getString("config.backup.button"), msg);
 
             } catch (IOException e) {
-                String msg = java.text.MessageFormat.format(resources.getString("config.backup.error"), e.getMessage());
+                String msg = java.text.MessageFormat.format(resources.getString("config.backup.error"), MensajesError.amigable(e));
                 mostrarAlerta(resources.getString("config.alert.error.title"), msg);
             }
         }
@@ -784,7 +788,7 @@ public class ConfiguracionController {
 
         } catch (BackingStoreException e) {
             LOGGER.log(Level.SEVERE, "Error durante la restauración a fábrica", e);
-            mostrarAlerta(resources.getString("config.alert.error.title"), resources.getString("config.reset.error.content") + " " + e.getMessage());
+            mostrarAlerta(resources.getString("config.alert.error.title"), resources.getString("config.reset.error.content") + " " + MensajesError.amigable(e));
         }
     }
 

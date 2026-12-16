@@ -75,28 +75,47 @@ public class BusquedaSagas {
         Alert dialogo = new Alert(Alert.AlertType.INFORMATION);
         dialogo.setTitle(LanguageManager.getString("sagas.search.progress_title", "Buscando sagas..."));
         dialogo.setHeaderText(LanguageManager.getString("sagas.search.progress", "Procesando colección, por favor espera."));
-        dialogo.getDialogPane().getButtonTypes().clear();
-        ProgressBar progressBar = new ProgressBar(-1);
-        dialogo.getDialogPane().setContent(progressBar);
-        dialogo.show();
+        // Un botón Cancelar: se conservan las sagas ya encontradas
+        dialogo.getDialogPane().getButtonTypes().setAll(ButtonType.CANCEL);
+        int total = librosSinSaga.size();
+        ProgressBar progressBar = new ProgressBar(0);
+        progressBar.setMaxWidth(Double.MAX_VALUE);
+        javafx.scene.control.Label lblProgreso = new javafx.scene.control.Label(
+                String.format(LanguageManager.getString("sagas.search.count", "%d de %d libros"), 0, total));
+        javafx.scene.layout.VBox contenido = new javafx.scene.layout.VBox(8, progressBar, lblProgreso);
+        contenido.setPrefWidth(360);
+        dialogo.getDialogPane().setContent(contenido);
+
+        java.util.concurrent.atomic.AtomicBoolean cancelado = new java.util.concurrent.atomic.AtomicBoolean(false);
+        java.util.concurrent.atomic.AtomicBoolean terminado = new java.util.concurrent.atomic.AtomicBoolean(false);
 
         Thread hilo = new Thread(() -> {
             // Los libros son objetos del modelo que la UI está mostrando: aquí
             // solo se consulta la red y los cambios se aplican en el hilo FX.
             Map<Libro, Libro> encontrados = new LinkedHashMap<>();
+            int procesados = 0;
             for (Libro libro : librosSinSaga) {
+                if (cancelado.get() || Thread.currentThread().isInterrupted()) {
+                    break;
+                }
                 // Intentamos por Título + Autor
                 String query = libro.getTitulo() + (libro.getAutor() != null ? " " + libro.getAutor() : "");
                 Libro apiLibro = buscarSagaEnApisSilencioso(query);
 
                 // Fallback por ISBN
-                if (apiLibro == null && libro.getIsbn() != null && !libro.getIsbn().isEmpty()) {
+                if (apiLibro == null && !cancelado.get() && libro.getIsbn() != null && !libro.getIsbn().isEmpty()) {
                     apiLibro = buscarSagaEnApisSilencioso(libro.getIsbn());
                 }
 
                 if (apiLibro != null && apiLibro.getSerie() != null && !apiLibro.getSerie().isEmpty()) {
                     encontrados.put(libro, apiLibro);
                 }
+
+                final int hechos = ++procesados;
+                Platform.runLater(() -> {
+                    progressBar.setProgress((double) hechos / total);
+                    lblProgreso.setText(String.format(LanguageManager.getString("sagas.search.count", "%d de %d libros"), hechos, total));
+                });
 
                 try {
                     Thread.sleep(500);
@@ -107,6 +126,7 @@ public class BusquedaSagas {
             }
 
             Platform.runLater(() -> {
+                terminado.set(true);
                 int totalAct = aplicarSagas(encontrados);
                 // 1. Guardado en segundo plano (antes bloqueaba la ventana)
                 if (totalAct > 0) {
@@ -114,7 +134,6 @@ public class BusquedaSagas {
                     com.bibliohouse.utils.Hilos.ejecutar(() -> jsonManager.guardarLibros(copia));
                 }
 
-                dialogo.getDialogPane().getButtonTypes().add(ButtonType.OK);
                 dialogo.close();
 
                 // 2. CALLBACK: Ejecutamos el refresco de la UI definido en el controlador
@@ -122,9 +141,19 @@ public class BusquedaSagas {
                     onComplete.run();
                 }
 
-                mostrarAlerta(LanguageManager.getString("sagas.search.title", "Búsqueda de sagas"), LanguageManager.getString("sagas.search.done", "Búsqueda finalizada"), String.format(LanguageManager.getString("sagas.search.result", "Se han asignado %d sagas nuevas."), totalAct));
+                String resultado = cancelado.get()
+                        ? String.format(LanguageManager.getString("sagas.search.cancelled", "Búsqueda cancelada. Se han asignado %d sagas nuevas."), totalAct)
+                        : String.format(LanguageManager.getString("sagas.search.result", "Se han asignado %d sagas nuevas."), totalAct);
+                mostrarAlerta(LanguageManager.getString("sagas.search.title", "Búsqueda de sagas"), LanguageManager.getString("sagas.search.done", "Búsqueda finalizada"), resultado);
             });
         });
+        dialogo.setOnHidden(e -> {
+            if (!terminado.get()) {
+                cancelado.set(true);
+                hilo.interrupt();
+            }
+        });
+        dialogo.show();
         hilo.setDaemon(true);
         hilo.start();
     }

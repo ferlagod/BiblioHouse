@@ -18,6 +18,7 @@
 package com.ferlagod.bibliohousefx;
 
 
+import com.bibliohouse.utils.MensajesError;
 import com.bibliohouse.logic.LanguageManager;
 import com.bibliohouse.logic.AppEventBus;
 import com.bibliohouse.logic.BusquedaSagas;
@@ -352,7 +353,7 @@ public class PrimaryController implements Initializable {
                         // Solo se notifica el primer fallo seguido (p. ej. sin conexión)
                         if (!autoSyncFallando.getAndSet(true)) {
                             Platform.runLater(() -> {
-                                SystemNotificationService.notificarAlerta(LanguageManager.getString("ui.sincronizacion_nextcloud", "Sincronización NextCloud"), LanguageManager.getString("ui.error_al_sincronizar_con_nextcloud", "Error al sincronizar con NextCloud: ") + ex.getMessage());
+                                SystemNotificationService.notificarAlerta(LanguageManager.getString("ui.sincronizacion_nextcloud", "Sincronización NextCloud"), LanguageManager.getString("ui.error_al_sincronizar_con_nextcloud", "Error al sincronizar con NextCloud: ") + MensajesError.amigable(ex));
                             });
                         }
                     }
@@ -461,7 +462,7 @@ public class PrimaryController implements Initializable {
                 LOGGER.log(Level.WARNING, "Error en sincronización manual rápida: {0}", ex.getMessage());
                 Platform.runLater(() -> {
                     SystemNotificationService.notificarAlerta(LanguageManager.getString("ui.error_de_sincronizacion", "Error de Sincronización"),
-                            LanguageManager.getString("ui.no_se_pudo_sincronizar_con_nextcloud", "No se pudo sincronizar con NextCloud: ") + ex.getMessage());
+                            LanguageManager.getString("ui.no_se_pudo_sincronizar_con_nextcloud", "No se pudo sincronizar con NextCloud: ") + MensajesError.amigable(ex));
                     detenerAnimacionSincronizacion(false);
                 });
             }
@@ -1143,7 +1144,8 @@ public class PrimaryController implements Initializable {
                 mostrarAlertaPublic(LanguageManager.getString("ui.exito", "Éxito"), LanguageManager.getString("ui.socio_anadido", "Socio añadido."));
             }
         } catch (IOException e) {
-            mostrarAlertaPublic(LanguageManager.getString("ui.error_critico", "Error Crítico"), LanguageManager.getString("ui.no_se_pudo_abrir_la_ventana", "No se pudo abrir la ventana de Nuevo Socio.\n") + e.getMessage());
+            LOGGER.log(Level.WARNING, "Error mostrado al usuario", e);
+            mostrarAlertaPublic(LanguageManager.getString("ui.error_critico", "Error Crítico"), LanguageManager.getString("ui.no_se_pudo_abrir_la_ventana", "No se pudo abrir la ventana de Nuevo Socio.\n") + MensajesError.amigable(e));
         }
     }
 
@@ -1167,7 +1169,8 @@ public class PrimaryController implements Initializable {
             stage.initOwner(getWindow());
             stage.showAndWait();
         } catch (IOException e) {
-            mostrarAlertaPublic(LanguageManager.getString("ui.error_critico", "Error Crítico"), LanguageManager.getString("ui.no_se_pudo_abrir_la_ventana_2", "No se pudo abrir la ventana de Gestión de Socios.\n") + e.getMessage());
+            LOGGER.log(Level.WARNING, "Error mostrado al usuario", e);
+            mostrarAlertaPublic(LanguageManager.getString("ui.error_critico", "Error Crítico"), LanguageManager.getString("ui.no_se_pudo_abrir_la_ventana_2", "No se pudo abrir la ventana de Gestión de Socios.\n") + MensajesError.amigable(e));
         }
     }
 
@@ -1553,7 +1556,8 @@ public class PrimaryController implements Initializable {
                 LOGGER.log(Level.WARNING, "No se pudo abrir el PDF generado: {0}", e.getMessage());
             }
         } catch (Exception e) {
-            mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.hubo_un_problema_al_generar_la", "Hubo un problema al generar la etiqueta: ") + e.getMessage());
+            LOGGER.log(Level.WARNING, "Error mostrado al usuario", e);
+            mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.hubo_un_problema_al_generar_la", "Hubo un problema al generar la etiqueta: ") + MensajesError.amigable(e));
         }
     }
 
@@ -1597,7 +1601,8 @@ public class PrimaryController implements Initializable {
                     LOGGER.log(Level.WARNING, "No se pudo abrir el PDF generado: {0}", e.getMessage());
                 }
             } catch (Exception e) {
-                mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.hubo_un_problema_al_generar_la", "Hubo un problema al generar la etiqueta: ") + e.getMessage());
+                LOGGER.log(Level.WARNING, "Error mostrado al usuario", e);
+                mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.hubo_un_problema_al_generar_la", "Hubo un problema al generar la etiqueta: ") + MensajesError.amigable(e));
             }
         }
     }
@@ -1762,7 +1767,8 @@ public class PrimaryController implements Initializable {
             stage.setMinHeight(560);
             stage.showAndWait();
         } catch (IOException e) {
-            mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.no_se_pudo_abrir_la_ventana_3", "No se pudo abrir la ventana de exportación PDF.\n") + e.getMessage());
+            LOGGER.log(Level.WARNING, "Error mostrado al usuario", e);
+            mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.no_se_pudo_abrir_la_ventana_3", "No se pudo abrir la ventana de exportación PDF.\n") + MensajesError.amigable(e));
         }
     }
 
@@ -1789,7 +1795,8 @@ public class PrimaryController implements Initializable {
             stage.setMinHeight(560);
             stage.showAndWait();
         } catch (IOException e) {
-            mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.no_se_pudo_abrir_la_ventana_4", "No se pudo abrir la ventana de exportación web.\n") + e.getMessage());
+            LOGGER.log(Level.WARNING, "Error mostrado al usuario", e);
+            mostrarAlertaPublic(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.no_se_pudo_abrir_la_ventana_4", "No se pudo abrir la ventana de exportación web.\n") + MensajesError.amigable(e));
         }
     }
 

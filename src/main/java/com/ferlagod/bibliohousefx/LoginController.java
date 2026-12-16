@@ -18,6 +18,7 @@
 package com.ferlagod.bibliohousefx;
 
 
+import com.bibliohouse.utils.MensajesError;
 import com.bibliohouse.logic.LanguageManager;
 import com.bibliohouse.logic.Autentificacion;
 import com.bibliohouse.logic.JsonManager;
@@ -419,13 +420,15 @@ public class LoginController {
             loginStage.close();
 
         } catch (IOException e) {
+            LOGGER.log(Level.WARNING, "Error mostrado al usuario", e);
             // Mostrar alerta real en lugar de solo texto
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle(LanguageManager.getString("ui.error_critico", "Error Crítico"));
             alert.setHeaderText(LanguageManager.getString("ui.no_se_pudo_iniciar_la_aplicacion", "No se pudo iniciar la aplicación"));
-            alert.setContentText(LanguageManager.getString("ui.detalles_del_error", "Detalles del error: ") + e.getMessage());
+            alert.setContentText(MensajesError.amigable(e));
+            MensajesError.anadirDetalles(alert, e);
             alert.showAndWait();
-            setError(lblLoginError, LanguageManager.getString("ui.error_critico_2", "Error crítico: ") + e.getMessage());
+            setError(lblLoginError, LanguageManager.getString("ui.error_critico_2", "Error crítico: ") + MensajesError.amigable(e));
         }
     }
 

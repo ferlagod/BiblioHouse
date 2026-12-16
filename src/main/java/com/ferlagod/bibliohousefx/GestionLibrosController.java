@@ -18,6 +18,7 @@
 package com.ferlagod.bibliohousefx;
 
 
+import com.bibliohouse.utils.MensajesError;
 import com.bibliohouse.logic.LanguageManager;
 import com.bibliohouse.logic.AppEventBus;
 import com.bibliohouse.logic.BusquedaService;
@@ -165,7 +166,7 @@ public class GestionLibrosController {
                     LOGGER.log(Level.SEVERE, "Error en búsqueda de libros", ex);
                     Platform.runLater(() -> {
                         txtBusquedaOpenLibrary.setDisable(false);
-                        mostrarAlerta(LanguageManager.getString("ui.error_de_red", "Error de red"), LanguageManager.getString("ui.no_se_pudo_completar_la_busqueda", "No se pudo completar la búsqueda: ") + ex.getMessage());
+                        mostrarAlerta(LanguageManager.getString("ui.error_de_red", "Error de red"), LanguageManager.getString("ui.no_se_pudo_completar_la_busqueda", "No se pudo completar la búsqueda: ") + MensajesError.amigable(ex));
                         AppEventBus.getInstance().publish(new AppEventBus.StatusMessageEvent(LanguageManager.getString("ui.error_en_busqueda", "Error en búsqueda.")));
                     });
                     return null;
@@ -214,7 +215,7 @@ public class GestionLibrosController {
             stage.show();
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error abriendo escáner", e);
-            mostrarAlerta(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.no_se_pudo_abrir_el_escaner", "No se pudo abrir el escáner: ") + e.getMessage());
+            mostrarAlerta(LanguageManager.getString("ui.error", "Error"), LanguageManager.getString("ui.no_se_pudo_abrir_el_escaner", "No se pudo abrir el escáner: ") + MensajesError.amigable(e));
         }
     }
 
