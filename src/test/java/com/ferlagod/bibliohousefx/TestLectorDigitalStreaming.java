@@ -111,4 +111,19 @@ class TestLectorDigitalStreaming {
         assertEquals(200, response2.statusCode());
         assertArrayEquals(Files.readAllBytes(segundoArchivo.toPath()), response2.body());
     }
+
+    @Test
+    void testEpubReaderIncluyeCspYLimitaCacheLocalizaciones() throws Exception {
+        try (java.io.InputStream is = getClass().getResourceAsStream("/com/ferlagod/bibliohousefx/reader/epub_reader.html")) {
+            String html = new String(is.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(html.contains("Content-Security-Policy"), "El visor debe declarar una CSP");
+            assertTrue(html.contains("default-src 'none'"));
+            assertTrue(html.contains("hooks.serialize"), "La CSP debe inyectarse también en cada capítulo");
+        }
+        assertTrue(LectorDigitalController.localizacionesValidas("[\"epubcfi(/6/2)\"]"));
+        assertFalse(LectorDigitalController.localizacionesValidas("no es json"));
+        assertFalse(LectorDigitalController.localizacionesValidas("{\"a\":1}"));
+        assertFalse(LectorDigitalController.localizacionesValidas(
+                "[\"" + "x".repeat(LectorDigitalController.MAX_BYTES_LOCALIZACIONES) + "\"]"));
+    }
 }

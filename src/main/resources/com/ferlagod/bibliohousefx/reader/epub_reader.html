@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Seguridad: un EPUB no fiable no puede hacer peticiones de red externas
+       (píxeles de seguimiento, @import, SSRF contra la red local) ni navegar
+       fuera del visor. Solo se permite el servidor local del propio libro. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' jar: file:; style-src 'self' 'unsafe-inline' jar: file: blob: data:; img-src 'self' jar: file: blob: data:; font-src 'self' jar: file: blob: data:; media-src blob: data:; connect-src http://127.0.0.1:* blob: data:; frame-src 'self' blob: about:; child-src 'self' blob: about:; form-action 'none'; base-uri 'none'">
   <title>BiblioHouse EPUB Reader</title>
   <script src="jszip.min.js"></script>
   <script src="epub.min.js"></script>
@@ -36,8 +40,22 @@
         if (window.javaBridge) window.javaBridge.logError(String(msg));
     }
 
+    // CSP inyectada también en cada capítulo antes de pintarlo en el iframe
+    var CSP_CAPITULO = "default-src 'none'; img-src blob: data:; style-src 'unsafe-inline' blob: data:; font-src blob: data:; media-src blob: data:";
+
+    function inyectarCsp(html) {
+        var meta = '<meta http-equiv="Content-Security-Policy" content="' + CSP_CAPITULO + '"/>';
+        if (/<head[^>]*>/i.test(html)) {
+            return html.replace(/<head[^>]*>/i, function(m) { return m + meta; });
+        }
+        return meta + html;
+    }
+
     function configurarLibro(bookInstance, startPercentage, cachedLocations) {
         book = bookInstance;
+        book.spine.hooks.serialize.register(function(output, section) {
+            section.output = inyectarCsp(output);
+        });
         logToHtml("Instancia creada. Renderizando...");
         rendition = book.renderTo("viewer", {
           width: "100%",

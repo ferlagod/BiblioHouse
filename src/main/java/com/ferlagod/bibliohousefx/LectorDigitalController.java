@@ -215,7 +215,35 @@ public class LectorDigitalController {
             }
         });
 
+        protegerNavegacion(urlHTML.toExternalForm());
         webViewLector.getEngine().load(urlHTML.toExternalForm());
+    }
+
+    private boolean navegacionProtegida;
+
+    /**
+     * Impide que el contenido del EPUB abra ventanas emergentes o saque al
+     * visor de su página: cualquier navegación a otra dirección se anula y se
+     * vuelve a cargar el visor.
+     */
+    private void protegerNavegacion(String urlVisor) {
+        if (navegacionProtegida) {
+            return;
+        }
+        navegacionProtegida = true;
+        javafx.scene.web.WebEngine engine = webViewLector.getEngine();
+        engine.setCreatePopupHandler(config -> null);
+        engine.locationProperty().addListener((obs, anterior, nueva) -> {
+            if (nueva != null && !nueva.isEmpty() && !nueva.equals(urlVisor) && !nueva.equals("about:blank")) {
+                LOGGER.log(Level.WARNING, "Navegación bloqueada en el lector EPUB: {0}", nueva);
+                javafx.application.Platform.runLater(() -> {
+                    engine.getLoadWorker().cancel();
+                    if (libroActual != null) {
+                        cargarLector();
+                    }
+                });
+            }
+        });
     }
 
     /**
@@ -338,11 +366,39 @@ public class LectorDigitalController {
         return null;
     }
 
+    /**
+     * Tamaño máximo de la caché de localizaciones (2 MB).
+     */
+    static final int MAX_BYTES_LOCALIZACIONES = 2 * 1024 * 1024;
+
+    /**
+     * Comprueba que unas localizaciones recibidas desde el visor son un
+     * array JSON de tamaño razonable antes de escribirlas en disco.
+     *
+     * @param json Texto recibido desde JavaScript.
+     * @return true si se pueden guardar.
+     */
+    static boolean localizacionesValidas(String json) {
+        if (json == null || json.isBlank() || json.length() > MAX_BYTES_LOCALIZACIONES) {
+            return false;
+        }
+        try {
+            return com.google.gson.JsonParser.parseString(json).isJsonArray();
+        } catch (com.google.gson.JsonParseException e) {
+            return false;
+        }
+    }
+
     private void guardarLocalizacionesEnCache(String json) {
-        if (json == null || json.isBlank() || libroActual == null || libroActual.getRutaArchivoDigital() == null) {
+        if (!localizacionesValidas(json) || libroActual == null || libroActual.getRutaArchivoDigital() == null) {
             return;
         }
         File epub = new File(libroActual.getRutaArchivoDigital());
+        // Solo junto a un EPUB real de la carpeta ebooks/ de la biblioteca
+        File carpeta = epub.getParentFile();
+        if (!epub.isFile() || carpeta == null || !"ebooks".equals(carpeta.getName())) {
+            return;
+        }
         String contenido = firmaEpub(epub) + "\n" + json;
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             try {
