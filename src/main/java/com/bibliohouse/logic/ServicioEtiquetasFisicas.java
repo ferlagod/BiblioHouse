@@ -145,20 +145,6 @@ public class ServicioEtiquetasFisicas {
     }
 
     /**
-     * Limpia un texto de caracteres especiales para evitar errores en PDFBox.
-     * PDFBox utilizando fuentes estándar como Helvetica (WinAnsiEncoding) no
-     * soporta ciertos caracteres Unicode, por lo que los eliminamos.
-     *
-     * @param texto El texto original.
-     * @return El texto limpio de caracteres incompatibles.
-     */
-    private static String limpiarTextoParaPDF(String texto) {
-        // WinAnsiEncoding limitation in PDFBox for standard fonts.
-        // We replace weird characters with spaces to avoid crash.
-        return texto.replaceAll("[^\\x20-\\x7E\\xA0-\\xFF]", "");
-    }
-
-    /**
      * Genera un código QR en formato de imagen con los datos de un libro. Los
      * metadatos se agrupan en un texto plano codificado en UTF-8.
      *
