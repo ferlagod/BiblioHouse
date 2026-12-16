@@ -250,8 +250,10 @@ public class TestExtraccionPortadasEbook {
 
         jsonManager.guardarLibros(List.of(libro));
 
-        // Cargar libros: JsonManager detecta e-book sin portada y la extrae automáticamente
+        // Cargar libros y completar en segundo plano los datos del e-book: se
+        // detecta que no tiene portada y se extrae del archivo
         List<Libro> cargados = jsonManager.cargarLibros();
+        assertTrue(jsonManager.completarMetadatosEbooks(cargados));
         assertEquals(1, cargados.size());
         Libro cargado = cargados.get(0);
 

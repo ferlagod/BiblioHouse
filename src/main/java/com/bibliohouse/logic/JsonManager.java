@@ -1241,6 +1241,10 @@ public class JsonManager {
         if (libros == null) {
             return;
         }
+        // Una sola lectura de cada carpeta en lugar de hasta 8 comprobaciones
+        // de existencia por libro (80.000 llamadas al sistema con 10.000 libros)
+        java.util.Set<String> enCovers = listarArchivos(carpetaCovers);
+        java.util.Set<String> enEbooks = listarArchivos(carpetaEbooks);
         for (Libro libro : libros) {
             if (libro.getEstanterias() == null) {
                 libro.setEstanterias(new ArrayList<>());
@@ -1259,14 +1263,14 @@ public class JsonManager {
             if (url != null && !url.isEmpty() && !url.startsWith("http") && !url.contains("default_cover")) {
                 String nombreArchivo = com.bibliohouse.utils.ImageLoader.extraerNombreArchivo(url);
                 File localEsperado = new File(carpetaCovers, nombreArchivo);
-                if (localEsperado.exists() && localEsperado.isFile()) {
+                if (enCovers.contains(localEsperado.getName())) {
                     libro.setPortadaURL(localEsperado.getAbsolutePath());
                 } else {
                     boolean encontrado = false;
                     if (libro.getId() != null && !libro.getId().isBlank()) {
                         for (String ext : new String[]{".jpg", ".png", ".jpeg", ".webp"}) {
                             File porId = new File(carpetaCovers, libro.getId() + ext);
-                            if (porId.exists() && porId.isFile()) {
+                            if (enCovers.contains(porId.getName())) {
                                 libro.setPortadaURL(porId.getAbsolutePath());
                                 encontrado = true;
                                 break;
@@ -1277,7 +1281,7 @@ public class JsonManager {
                         String isbnLimpio = libro.getIsbn().replaceAll("[^0-9Xx]", "");
                         for (String ext : new String[]{".jpg", ".png", ".jpeg", ".webp"}) {
                             File porIsbn = new File(carpetaCovers, isbnLimpio + ext);
-                            if (porIsbn.exists() && porIsbn.isFile()) {
+                            if (enCovers.contains(porIsbn.getName())) {
                                 libro.setPortadaURL(porIsbn.getAbsolutePath());
                                 encontrado = true;
                                 break;
@@ -1291,7 +1295,7 @@ public class JsonManager {
             } else if ((url == null || url.isEmpty() || url.contains("default_cover")) && libro.getId() != null) {
                 for (String ext : new String[]{".jpg", ".png", ".jpeg", ".webp"}) {
                     File porId = new File(carpetaCovers, libro.getId() + ext);
-                    if (porId.exists() && porId.isFile()) {
+                    if (enCovers.contains(porId.getName())) {
                         libro.setPortadaURL(porId.getAbsolutePath());
                         break;
                     }
@@ -1307,10 +1311,10 @@ public class JsonManager {
                 // archivo no exista todavía (p. ej. pendiente de sincronizar);
                 // nunca se conserva una ruta absoluta arbitraria del JSON.
                 File confinado = ebookLocal;
-                if (!(ebookLocal.exists() && ebookLocal.isFile()) && libro.getId() != null) {
+                if (!enEbooks.contains(ebookLocal.getName()) && libro.getId() != null) {
                     for (String ext : new String[]{".epub", ".pdf", ".mobi", ".azw3", ".cbz"}) {
                         File porId = new File(carpetaEbooks, libro.getId() + ext);
-                        if (porId.exists() && porId.isFile()) {
+                        if (enEbooks.contains(porId.getName())) {
                             confinado = porId;
                             break;
                         }
@@ -1320,6 +1324,21 @@ public class JsonManager {
                         ? "" : confinado.getAbsolutePath());
             }
         }
+    }
+
+    /**
+     * Nombres de los archivos (no carpetas) de un directorio, o un conjunto
+     * vacío si no existe.
+     */
+    private static java.util.Set<String> listarArchivos(String carpeta) {
+        java.util.Set<String> nombres = new java.util.HashSet<>();
+        File[] archivos = new File(carpeta).listFiles(File::isFile);
+        if (archivos != null) {
+            for (File f : archivos) {
+                nombres.add(f.getName());
+            }
+        }
+        return nombres;
     }
 
     // --- MÉTODOS ESPECÍFICOS PARA LOS LIBROS ---
@@ -1419,6 +1438,40 @@ public class JsonManager {
         // 3. Procesamos la lista cargada para resolver rutas relativas a absolutas locales
         resolverRutasLocales(libros, carpetaCovers, carpetaEbooks);
 
+        // La extracción de páginas y portadas de e-books (abrir cada PDF/EPUB)
+        // ya no retrasa la carga: se hace después con completarMetadatosEbooks.
+
+        // 4. Fusionar datos de tracking de lectura desde progreso_lectura.json
+        Map<String, ProgresoLectura> progresos = cargarProgresosLectura();
+        for (Libro libro : libros) {
+            if (libro.getId() != null && progresos.containsKey(libro.getId())) {
+                ProgresoLectura prog = progresos.get(libro.getId());
+                libro.setPaginaActual(prog.getPaginaActual());
+                if (prog.getPaginasTotales() > 0 && libro.getPaginasTotales() <= 0) {
+                    libro.setPaginasTotales(prog.getPaginasTotales());
+                }
+            } else if (libro.getId() != null && libro.getPaginaActual() > 0) {
+                cacheProgresos.put(libro.getId(), new ProgresoLectura(libro.getPaginaActual(), libro.getPaginasTotales()));
+            }
+        }
+
+        recordarClaves(COL_LIBROS, clavesLibros(libros));
+        return libros;
+    }
+
+    /**
+     * Completa los datos que faltan en los e-books (número de páginas de PDFs
+     * antiguos y portada extraída del propio archivo). Abre cada archivo, así
+     * que debe llamarse en segundo plano después de mostrar el catálogo, no
+     * durante la carga.
+     *
+     * @param libros Libros cargados.
+     * @return {@code true} si se completó algo (y ya se ha guardado).
+     */
+    public boolean completarMetadatosEbooks(List<Libro> libros) {
+        if (libros == null) {
+            return false;
+        }
         boolean migracionPaginas = false;
         for (Libro libro : libros) {
 
@@ -1457,28 +1510,10 @@ public class JsonManager {
             }
         }
 
-        // Si hemos extraído páginas de PDFs antiguos, guardamos el JSON para persistir
-        // los cambios
         if (migracionPaginas) {
             guardarLibros(libros);
         }
-
-        // 4. Fusionar datos de tracking de lectura desde progreso_lectura.json
-        Map<String, ProgresoLectura> progresos = cargarProgresosLectura();
-        for (Libro libro : libros) {
-            if (libro.getId() != null && progresos.containsKey(libro.getId())) {
-                ProgresoLectura prog = progresos.get(libro.getId());
-                libro.setPaginaActual(prog.getPaginaActual());
-                if (prog.getPaginasTotales() > 0 && libro.getPaginasTotales() <= 0) {
-                    libro.setPaginasTotales(prog.getPaginasTotales());
-                }
-            } else if (libro.getId() != null && libro.getPaginaActual() > 0) {
-                cacheProgresos.put(libro.getId(), new ProgresoLectura(libro.getPaginaActual(), libro.getPaginasTotales()));
-            }
-        }
-
-        recordarClaves(COL_LIBROS, clavesLibros(libros));
-        return libros;
+        return migracionPaginas;
     }
 
     // --- MÉTODOS ESPECÍFICOS PARA LOS PRÉSTAMOS ---

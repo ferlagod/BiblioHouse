@@ -126,4 +126,30 @@ class TestSeguridadImportacion {
         assertFalse(limpio.matches(".*[\\\\/:*?\"<>|].*"), limpio);
         assertFalse(limpio.startsWith("."));
     }
+
+    @Test
+    void testResolucionDeRutasConListadoDeCarpetas(@org.junit.jupiter.api.io.TempDir File dir) throws Exception {
+        File covers = new File(dir, "covers");
+        File ebooks = new File(dir, "ebooks");
+        covers.mkdirs();
+        ebooks.mkdirs();
+        Libro conPng = new Libro();
+        conPng.setTitulo("A");
+        conPng.setPortadaURL("covers/no-existe.jpg");
+        java.nio.file.Files.write(new File(covers, conPng.getId() + ".png").toPath(), new byte[]{1});
+        Libro digital = new Libro();
+        digital.setTitulo("B");
+        digital.setEsDigital(true);
+        digital.setRutaArchivoDigital("ebooks/otro-nombre.epub");
+        java.nio.file.Files.write(new File(ebooks, digital.getId() + ".epub").toPath(), new byte[]{1});
+
+        JsonManager jm = new JsonManager(dir.getAbsolutePath());
+        jm.guardarLibros(new java.util.ArrayList<>(java.util.List.of(conPng, digital)));
+        java.util.List<Libro> cargados = jm.cargarLibros();
+        jm.shutdown();
+        Libro a = cargados.stream().filter(l -> "A".equals(l.getTitulo())).findFirst().orElseThrow();
+        Libro b = cargados.stream().filter(l -> "B".equals(l.getTitulo())).findFirst().orElseThrow();
+        assertEquals(new File(covers, conPng.getId() + ".png").getAbsolutePath(), a.getPortadaURL());
+        assertEquals(new File(ebooks, digital.getId() + ".epub").getAbsolutePath(), b.getRutaArchivoDigital());
+    }
 }

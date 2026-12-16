@@ -580,6 +580,16 @@ public class PrimaryController implements Initializable {
                 List<Prestamo> prestamos = jsonManager.cargarPrestamos();
 
                 java.util.Set<String> danados = new java.util.TreeSet<>(jsonManager.getArchivosIrrecuperables());
+                // Portadas y páginas de e-books: después de mostrar el catálogo
+                if (libros != null && !libros.isEmpty()) {
+                    List<Libro> copiaEbooks = new ArrayList<>(libros);
+                    com.bibliohouse.utils.Hilos.ejecutar(() -> {
+                        if (jsonManager.completarMetadatosEbooks(copiaEbooks)) {
+                            Platform.runLater(() -> AppEventBus.getInstance().publish(
+                                    new AppEventBus.LibroModificadoEvent(null, false)));
+                        }
+                    });
+                }
                 Platform.runLater(() -> {
                     if (!danados.isEmpty()) {
                         avisarDatosDanados(danados);
