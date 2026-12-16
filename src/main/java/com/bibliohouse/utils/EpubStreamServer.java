@@ -18,12 +18,10 @@
 package com.bibliohouse.utils;
 
 import java.io.BufferedInputStream;
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -114,7 +112,7 @@ public class EpubStreamServer {
         listenerThread.setDaemon(true);
         listenerThread.start();
 
-        LOGGER.log(Level.FINE, "Servidor de streaming EPUB iniciado en {0}", getUrl());
+        LOGGER.log(Level.FINE, "Servidor de streaming EPUB iniciado en el puerto {0}", port);
         return getUrl();
     }
 
@@ -137,23 +135,18 @@ public class EpubStreamServer {
         try (client;
                 InputStream in = client.getInputStream(); OutputStream out = client.getOutputStream()) {
 
-            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-            String requestLine = reader.readLine();
+            String requestLine = leerLineaPeticion(new BufferedInputStream(in, 1024), client);
             if (requestLine == null || requestLine.isEmpty()) {
                 return;
             }
-
-            // Consumir cabeceras restantes
-            String headerLine;
-            while ((headerLine = reader.readLine()) != null && !headerLine.isEmpty()) {
-                // Consumir hasta la línea en blanco
-            }
+            // Una vez leídas las cabeceras, el envío del libro usa el timeout normal
+            client.setSoTimeout(15000);
 
             // Formato esperado: "GET /<token>/book.epub HTTP/1.1"
             String[] partes = requestLine.split(" ");
             String ruta = partes.length >= 2 ? partes[1] : "";
             String metodo = partes[0];
-            if (!ruta.equals("/" + token + "/book.epub") || !(metodo.equals("GET") || metodo.equals("HEAD"))) {
+            if (!rutaValida(ruta) || !(metodo.equals("GET") || metodo.equals("HEAD"))) {
                 out.write(("HTTP/1.1 404 Not Found\r\n"
                         + "Content-Length: 0\r\n"
                         + "Connection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
@@ -184,6 +177,55 @@ public class EpubStreamServer {
         } catch (Exception ignored) {
             // Desconexión normal del navegador o cierre prematuro
         }
+    }
+
+    /**
+     * Tamaño máximo de la petición (línea inicial + cabeceras) y tiempo máximo
+     * para recibirla: una conexión lenta o una línea interminable no pueden
+     * agotar memoria ni bloquear los hilos del servidor.
+     */
+    static final int MAX_BYTES_CABECERAS = 8 * 1024;
+    private static final long PLAZO_CABECERAS_MS = 5000;
+
+    /**
+     * Lee la petición HTTP hasta la línea en blanco con límites de tamaño y
+     * tiempo, y devuelve su primera línea.
+     *
+     * @return Primera línea, o null si la petición no es válida.
+     */
+    static String leerLineaPeticion(InputStream in, Socket client) throws IOException {
+        long limite = System.currentTimeMillis() + PLAZO_CABECERAS_MS;
+        if (client != null) {
+            client.setSoTimeout((int) PLAZO_CABECERAS_MS);
+        }
+        java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+        int previo3 = -1;
+        int previo2 = -1;
+        int previo1 = -1;
+        int b;
+        while ((b = in.read()) != -1) {
+            buffer.write(b);
+            if (buffer.size() > MAX_BYTES_CABECERAS || System.currentTimeMillis() > limite) {
+                return null;
+            }
+            if (previo3 == '\r' && previo2 == '\n' && previo1 == '\r' && b == '\n') {
+                String peticion = buffer.toString(StandardCharsets.ISO_8859_1);
+                int fin = peticion.indexOf("\r\n");
+                return fin >= 0 ? peticion.substring(0, fin) : null;
+            }
+            previo3 = previo2;
+            previo2 = previo1;
+            previo1 = b;
+        }
+        return null;
+    }
+
+    /**
+     * Compara la ruta pedida con la ruta secreta en tiempo constante.
+     */
+    private boolean rutaValida(String ruta) {
+        byte[] esperada = ("/" + token + "/book.epub").getBytes(StandardCharsets.UTF_8);
+        return java.security.MessageDigest.isEqual(esperada, ruta.getBytes(StandardCharsets.UTF_8));
     }
 
     /**

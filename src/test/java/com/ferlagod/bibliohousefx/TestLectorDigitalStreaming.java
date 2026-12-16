@@ -126,4 +126,38 @@ class TestLectorDigitalStreaming {
         assertFalse(LectorDigitalController.localizacionesValidas(
                 "[\"" + "x".repeat(LectorDigitalController.MAX_BYTES_LOCALIZACIONES) + "\"]"));
     }
+
+    @Test
+    void testServidorLimitaCabecerasYRechazaTokenIncorrecto() throws Exception {
+        com.bibliohouse.utils.EpubStreamServer srv = new com.bibliohouse.utils.EpubStreamServer(archivoEpub);
+        String url = srv.start();
+        try {
+            int puerto = srv.getPort();
+            // Cabeceras gigantes: el servidor corta la conexión sin responder 200
+            try (java.net.Socket so = new java.net.Socket("127.0.0.1", puerto)) {
+                so.setSoTimeout(5000);
+                java.io.OutputStream out = so.getOutputStream();
+                out.write(("GET " + URI.create(url).getPath() + " HTTP/1.1\r\nX: ").getBytes());
+                try {
+                    out.write("a".repeat(20_000).getBytes());
+                    out.flush();
+                } catch (java.io.IOException cerrado) {
+                    // El servidor puede cerrar antes de recibirlo todo
+                }
+                String respuesta = new String(so.getInputStream().readAllBytes());
+                assertFalse(respuesta.startsWith("HTTP/1.1 200"), "No debe aceptar cabeceras de más de 8 KB");
+            } catch (java.net.SocketException reset) {
+                // Conexión cortada por el servidor: comportamiento esperado
+            }
+            HttpResponse<Void> malo = HttpClient.newHttpClient().send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/token-falso/book.epub")).build(),
+                    HttpResponse.BodyHandlers.discarding());
+            assertEquals(404, malo.statusCode());
+            HttpResponse<byte[]> bueno = HttpClient.newHttpClient().send(
+                    HttpRequest.newBuilder(URI.create(url)).build(), HttpResponse.BodyHandlers.ofByteArray());
+            assertEquals(200, bueno.statusCode());
+        } finally {
+            srv.stop();
+        }
+    }
 }
