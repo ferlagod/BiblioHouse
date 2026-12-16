@@ -103,6 +103,18 @@ public class DetalleLibroController {
     private javafx.scene.control.ListView<com.bibliohouse.logic.NotaLectura> listaDiario;
 
     private Runnable onSyncRequested;
+    // Abre el lector desde la ventana principal (guarda la posición exacta)
+    private java.util.function.Consumer<Libro> abridorLector;
+
+    /**
+     * Establece cómo abrir el lector EPUB integrado (normalmente el de la
+     * ventana principal, que recuerda la posición exacta de lectura).
+     *
+     * @param abridorLector Acción que abre el lector para un libro.
+     */
+    public void setAbridorLector(java.util.function.Consumer<Libro> abridorLector) {
+        this.abridorLector = abridorLector;
+    }
 
     public void setOnSyncRequested(Runnable onSyncRequested) {
         this.onSyncRequested = onSyncRequested;
@@ -526,7 +538,10 @@ public class DetalleLibroController {
             return;
         }
 
-        if (archivo.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".epub")) {
+        if (archivo.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".epub") && abridorLector != null) {
+            abridorLector.accept(libroActual);
+            actualizarUIProgreso();
+        } else if (archivo.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".epub")) {
             // Abrir con lector interno
             try {
                 FXMLLoader loader = new FXMLLoader(getClass().getResource("lector_digital.fxml"));
@@ -552,7 +567,7 @@ public class DetalleLibroController {
                 stage.setScene(new Scene(root, 900, 700));
                 stage.centerOnScreen();
                 stage.initOwner(lblTitulo.getScene().getWindow());
-                stage.setOnCloseRequest(e -> controller.detenerServidor());
+                stage.setOnHidden(e -> controller.cerrar());
                 stage.show();
             } catch (Exception e) {
                 LOGGER.log(java.util.logging.Level.WARNING, "Error al abrir lector interno", e);

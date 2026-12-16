@@ -86,6 +86,29 @@ public class LectorDigitalController {
         }
 
         /**
+         * Actualiza el progreso con la posición exacta (epubcfi).
+         *
+         * @param percentage Porcentaje (0-100).
+         * @param cfi Posición exacta en el libro.
+         */
+        public void actualizarPosicion(int percentage, String cfi) {
+            if (cfi != null && cfi.startsWith("epubcfi(") && cfi.length() < 2048) {
+                ultimoCfi = cfi;
+            }
+            LectorDigitalController.this.updateProgress(percentage);
+        }
+
+        /**
+         * El EPUB no se pudo abrir (dañado o no compatible).
+         *
+         * @param detalle Mensaje técnico (solo para el registro).
+         */
+        public void errorCarga(String detalle) {
+            LOGGER.log(Level.WARNING, "No se pudo abrir el EPUB: {0}", detalle);
+            javafx.application.Platform.runLater(LectorDigitalController.this::mostrarErrorCarga);
+        }
+
+        /**
          * Registra un mensaje de diagnóstico del visor.
          *
          * @param message Mensaje.
@@ -102,6 +125,59 @@ public class LectorDigitalController {
          */
         public void guardarLocalizaciones(String json) {
             guardarLocalizacionesEnCache(json);
+        }
+    }
+
+    /**
+     * Posición exacta (epubcfi) en la que abrir el libro, si se guardó una.
+     * Debe llamarse antes de {@link #setLibro(Libro)}.
+     *
+     * @param cfi CFI guardado o {@code null}.
+     */
+    public void setCfiInicial(String cfi) {
+        this.cfiInicial = cfi;
+        this.ultimoCfi = cfi;
+    }
+
+    /**
+     * Última posición exacta notificada por el visor.
+     *
+     * @return CFI o {@code null}.
+     */
+    public String getUltimoCfi() {
+        return ultimoCfi;
+    }
+
+    /**
+     * Libera el visor al cerrar la ventana (también si se cierra a mitad de la
+     * carga): detiene el servidor local y descarga la página para que WebKit
+     * deje de procesar el libro en segundo plano.
+     */
+    public void cerrar() {
+        detenerServidor();
+        if (listenerCarga != null) {
+            webViewLector.getEngine().getLoadWorker().stateProperty().removeListener(listenerCarga);
+            listenerCarga = null;
+        }
+        webViewLector.getEngine().getLoadWorker().cancel();
+        webViewLector.getEngine().load("about:blank");
+    }
+
+    /**
+     * Mensaje claro cuando el EPUB está dañado, en lugar del error técnico.
+     */
+    private void mostrarErrorCarga() {
+        javafx.scene.control.Alert alerta = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
+        alerta.setTitle(LanguageManager.getString("ui.error", "Error"));
+        alerta.setHeaderText(LanguageManager.getString("reader.error.corrupt.header", "No se pudo abrir el libro"));
+        alerta.setContentText(LanguageManager.getString("reader.error.corrupt",
+                "El archivo EPUB parece dañado o no es compatible. Prueba a abrirlo con otra aplicación o a volver a descargarlo."));
+        if (webViewLector.getScene() != null && webViewLector.getScene().getWindow() != null) {
+            alerta.initOwner(webViewLector.getScene().getWindow());
+        }
+        alerta.showAndWait();
+        if (webViewLector.getScene() != null && webViewLector.getScene().getWindow() instanceof javafx.stage.Stage st) {
+            st.close();
         }
     }
 
@@ -192,6 +268,7 @@ public class LectorDigitalController {
                 window.setMember("javaBridge", puente);
                 String locsCache = leerLocalizacionesDeCache(archivo);
                 window.setMember("cachedLocations", locsCache != null ? locsCache : "");
+                window.setMember("cfiInicial", cfiInicial != null ? cfiInicial : "");
 
                 double startPercent = 0;
                 if (libroActual.getPaginasTotales() > 0) {
@@ -201,7 +278,7 @@ public class LectorDigitalController {
 
                 try {
                     String epubUrl = iniciarServidorLocal(archivo);
-                    webViewLector.getEngine().executeScript("openEpubUrl('" + epubUrl + "', " + finalStartPercent + ", window.cachedLocations)");
+                    webViewLector.getEngine().executeScript("openEpubUrl('" + epubUrl + "', " + finalStartPercent + ", window.cachedLocations, window.cfiInicial)");
                 } catch (IOException e) {
                     LOGGER.log(Level.WARNING, "No se pudo iniciar streaming HTTP local, recurriendo a fallback asíncrono: {0}", e.getMessage());
                     CompletableFuture.runAsync(() -> {
@@ -210,7 +287,7 @@ public class LectorDigitalController {
                             String base64 = java.util.Base64.getEncoder().encodeToString(fileContent);
                             javafx.application.Platform.runLater(() -> {
                                 window.setMember("epubBase64", base64);
-                                webViewLector.getEngine().executeScript("openEpubBase64(window.epubBase64, " + finalStartPercent + ", window.cachedLocations)");
+                                webViewLector.getEngine().executeScript("openEpubBase64(window.epubBase64, " + finalStartPercent + ", window.cachedLocations, window.cfiInicial)");
                             });
                         } catch (IOException ex) {
                             LOGGER.log(Level.WARNING, "Error en fallback Base64: {0}", ex.getMessage());
@@ -227,6 +304,8 @@ public class LectorDigitalController {
 
     private boolean navegacionProtegida;
     private javafx.beans.value.ChangeListener<javafx.concurrent.Worker.State> listenerCarga;
+    private volatile String cfiInicial;
+    private volatile String ultimoCfi;
 
     /**
      * Impide que el contenido del EPUB abra ventanas emergentes o saque al

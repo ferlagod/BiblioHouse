@@ -133,4 +133,21 @@ class TestFusionSincronizacion {
         assertEquals(2, sinSaga.getOrdenEnSerie());
         assertEquals("Elegida por mí", yaAsignado.getSerie());
     }
+
+    @Test
+    void testPosicionExactaEpubSeConservaEntreGuardados() throws Exception {
+        File dir = new File(tempDir, "cfi");
+        JsonManager jm = new JsonManager(dir.getAbsolutePath());
+        jm.guardarProgresoLecturaDebounced("libroX", 10, 100, "epubcfi(/6/4!/4/2/1:0)");
+        // Un guardado sin CFI (p. ej. desde la ficha) no borra la posición
+        jm.guardarProgresoLecturaDebounced("libroX", 11, 100);
+        jm.guardarProgresoLecturaDebounced("libroY", 1, 100, "javascript:alert(1)");
+        jm.flushProgresoLectura();
+        jm.shutdown();
+
+        JsonManager otra = new JsonManager(dir.getAbsolutePath());
+        assertEquals("epubcfi(/6/4!/4/2/1:0)", otra.obtenerCfi("libroX"));
+        assertNull(otra.obtenerCfi("libroY"), "Solo se aceptan CFI válidos");
+        otra.shutdown();
+    }
 }

@@ -1672,6 +1672,23 @@ public class JsonManager {
 
     // --- MÉTODOS MODULARES PARA EL TRACKING DE LECTURA (PERSISTENCIA LIGERA) ---
     /**
+     * Posición exacta guardada del lector EPUB para un libro.
+     *
+     * @param libroId Identificador del libro.
+     * @return CFI o {@code null} si no hay.
+     */
+    public String obtenerCfi(String libroId) {
+        if (libroId == null) {
+            return null;
+        }
+        if (cacheProgresos.isEmpty()) {
+            cargarProgresosLectura();
+        }
+        ProgresoLectura p = cacheProgresos.get(libroId);
+        return p != null ? p.getCfi() : null;
+    }
+
+    /**
      * Carga el mapa de progreso de lectura desde el archivo JSON secundario
      * {@code progreso_lectura.json}. Almacena los resultados en caché en
      * memoria.
@@ -1721,10 +1738,26 @@ public class JsonManager {
      * @param paginasTotales Páginas totales del libro.
      */
     public void guardarProgresoLecturaDebounced(String libroId, int paginaActual, int paginasTotales) {
+        ProgresoLectura anterior = libroId != null ? cacheProgresos.get(libroId) : null;
+        guardarProgresoLecturaDebounced(libroId, paginaActual, paginasTotales, anterior != null ? anterior.getCfi() : null);
+    }
+
+    /**
+     * Igual que {@link #guardarProgresoLecturaDebounced(String, int, int)},
+     * guardando además la posición exacta del lector EPUB.
+     *
+     * @param libroId Identificador del libro.
+     * @param paginaActual Página actual alcanzada.
+     * @param paginasTotales Páginas totales.
+     * @param cfi Posición exacta (epubcfi) o {@code null}.
+     */
+    public void guardarProgresoLecturaDebounced(String libroId, int paginaActual, int paginasTotales, String cfi) {
         if (libroId == null || libroId.isBlank()) {
             return;
         }
-        cacheProgresos.put(libroId, new ProgresoLectura(paginaActual, paginasTotales));
+        ProgresoLectura nuevo = new ProgresoLectura(paginaActual, paginasTotales);
+        nuevo.setCfi(cfi != null && cfi.startsWith("epubcfi(") && cfi.length() < 2048 ? cfi : null);
+        cacheProgresos.put(libroId, nuevo);
         progresoPendiente.set(true);
 
         synchronized (this) {

@@ -35,6 +35,8 @@ public class ProgresoLectura {
     private int paginasTotales;
     private double porcentaje;
     private String fechaUltimaLectura;
+    // Posición exacta en el EPUB (epubcfi); el porcentaje solo es aproximado
+    private String cfi;
 
     /**
      * Constructor por defecto requerido para serialización y deserialización
@@ -165,5 +167,23 @@ public class ProgresoLectura {
                 + ", porcentaje=" + porcentaje
                 + ", fechaUltimaLectura='" + fechaUltimaLectura + '\''
                 + '}';
+    }
+
+    /**
+     * Posición exacta dentro del EPUB en formato epubcfi, si se conoce.
+     *
+     * @return CFI o {@code null}.
+     */
+    public String getCfi() {
+        return cfi;
+    }
+
+    /**
+     * Establece la posición exacta dentro del EPUB.
+     *
+     * @param cfi CFI devuelto por el visor.
+     */
+    public void setCfi(String cfi) {
+        this.cfi = cfi;
     }
 }

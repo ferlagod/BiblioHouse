@@ -34,9 +34,7 @@
 
     function logToHtml(msg) {
         // textContent (no innerHTML): los mensajes pueden contener texto del EPUB
-        var linea = document.createElement('div');
-        linea.textContent = String(msg);
-        document.getElementById('errorLog').appendChild(linea);
+        // Solo al registro de la aplicación: el usuario no ve errores técnicos
         if (window.javaBridge) window.javaBridge.logError(String(msg));
     }
 
@@ -51,8 +49,20 @@
         return meta + html;
     }
 
-    function configurarLibro(bookInstance, startPercentage, cachedLocations) {
+    var cargaFallida = false;
+    function errorFatal(err) {
+        if (cargaFallida) return;
+        cargaFallida = true;
+        logToHtml("Error al abrir el EPUB: " + err);
+        if (window.javaBridge && window.javaBridge.errorCarga) window.javaBridge.errorCarga(String(err));
+    }
+
+    function configurarLibro(bookInstance, startPercentage, cachedLocations, startCfi) {
         book = bookInstance;
+        // epub.js no rechaza la promesa si el archivo está dañado: emite
+        // "openFailed" y el libro se quedaría cargando para siempre
+        if (book.on) book.on("openFailed", errorFatal);
+        if (book.opened && book.opened.catch) book.opened.catch(errorFatal);
         book.spine.hooks.serialize.register(function(output, section) {
             section.output = inyectarCsp(output);
         });
@@ -80,16 +90,21 @@
           });
         }).then(function(locations) {
           logToHtml("Localizaciones generadas. Mostrando página...");
-          if (startPercentage && startPercentage > 0) {
-            var cfi = book.locations.cfiFromPercentage(startPercentage / 100);
-            rendition.display(cfi);
-          } else {
-            rendition.display();
+          // Posición exacta guardada; si no hay (o falla), la aproximada
+          var mostrarPorPorcentaje = function() {
+            if (startPercentage && startPercentage > 0) {
+              return rendition.display(book.locations.cfiFromPercentage(startPercentage / 100));
+            }
+            return rendition.display();
+          };
+          if (startCfi && startCfi.indexOf("epubcfi(") === 0) {
+            return rendition.display(startCfi).catch(mostrarPorPorcentaje);
           }
-          // Limpiar log si todo ha ido bien
-          document.getElementById('errorLog').textContent = "";
+          return mostrarPorPorcentaje();
         }).catch(function(err) {
-            logToHtml("Error en ready/locations: " + err);
+          // Sin localizaciones aún puede leerse: solo es fatal si tampoco se muestra
+          logToHtml("Error en ready/locations: " + err);
+          return rendition.display().catch(errorFatal);
         });
 
         rendition.on("relocated", function(location) {
@@ -97,22 +112,26 @@
           var percentageValue = Math.round(percent * 100);
           
           if (window.javaBridge) {
-            window.javaBridge.updateProgress(percentageValue);
+            if (window.javaBridge.actualizarPosicion) {
+              window.javaBridge.actualizarPosicion(percentageValue, location.start.cfi);
+            } else {
+              window.javaBridge.updateProgress(percentageValue);
+            }
           }
         });
     }
 
-    function openEpubUrl(epubUrl, startPercentage, cachedLocations) {
+    function openEpubUrl(epubUrl, startPercentage, cachedLocations, startCfi) {
       try {
         logToHtml("Iniciando carga de EPUB desde URL: " + epubUrl);
         var bookInstance = ePub(epubUrl);
-        configurarLibro(bookInstance, startPercentage, cachedLocations);
+        configurarLibro(bookInstance, startPercentage, cachedLocations, startCfi);
       } catch (err) {
-        logToHtml("Error abriendo EPUB desde URL (Excepción): " + err);
+        errorFatal(err);
       }
     }
 
-    function openEpubBase64(base64Data, startPercentage, cachedLocations) {
+    function openEpubBase64(base64Data, startPercentage, cachedLocations, startCfi) {
       try {
         logToHtml("Iniciando carga de EPUB...");
         var binaryString = window.atob(base64Data);
@@ -124,9 +143,9 @@
         
         logToHtml("ArrayBuffer creado. Instanciando ePub...");
         var bookInstance = ePub(arrayBuffer);
-        configurarLibro(bookInstance, startPercentage, cachedLocations);
+        configurarLibro(bookInstance, startPercentage, cachedLocations, startCfi);
       } catch (err) {
-        logToHtml("Error abriendo EPUB (Excepción): " + err);
+        errorFatal(err);
       }
     }
 

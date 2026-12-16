@@ -1211,6 +1211,7 @@ public class PrimaryController implements Initializable {
                 jsonManager.guardarProgresoLecturaDebounced(libro.getId(), libro.getPaginaActual(), libro.getPaginasTotales());
                 AppEventBus.getInstance().publish(new AppEventBus.LibroModificadoEvent(libro, false));
             });
+            controller.setAbridorLector(this::abrirLectorDigital);
             controller.setOnModificado(() -> {
                 guardarLibrosEnDisco();
                 AppEventBus.getInstance().publish(new AppEventBus.LibroModificadoEvent(libro, false));
@@ -1310,6 +1311,7 @@ public class PrimaryController implements Initializable {
                 jsonManager.guardarProgresoLecturaDebounced(libro.getId(), libro.getPaginaActual(), libro.getPaginasTotales());
                 AppEventBus.getInstance().publish(new AppEventBus.LibroModificadoEvent(libro, false));
             });
+            controller.setAbridorLector(this::abrirLectorDigital);
 
             Stage stage = new Stage();
             stage.setTitle(LanguageManager.getString("ui.detalles", "Detalles: ") + libro.getTitulo());
@@ -1591,12 +1593,14 @@ public class PrimaryController implements Initializable {
                 loader.setResources(this.resources);
                 Parent root = loader.load();
                 LectorDigitalController controller = loader.getController();
+                controller.setCfiInicial(jsonManager.obtenerCfi(libro.getId()));
                 controller.setLibro(libro);
                 if (libro.getEstadoLecturaEnum() != com.bibliohouse.logic.EstadoLectura.LEYENDO) {
                     libro.setEstadoLecturaEnum(com.bibliohouse.logic.EstadoLectura.LEYENDO);
                 }
                 controller.setOnSyncRequested(() -> {
-                    jsonManager.guardarProgresoLecturaDebounced(libro.getId(), libro.getPaginaActual(), libro.getPaginasTotales());
+                    jsonManager.guardarProgresoLecturaDebounced(libro.getId(), libro.getPaginaActual(),
+                            libro.getPaginasTotales(), controller.getUltimoCfi());
                     AppEventBus.getInstance().publish(new AppEventBus.LibroModificadoEvent(libro, false));
                 });
                 Stage stage = new Stage();
@@ -1606,9 +1610,11 @@ public class PrimaryController implements Initializable {
                 stage.setScene(readerScene);
                 stage.centerOnScreen();
                 stage.initOwner(getWindow());
-                stage.setOnCloseRequest(e -> {
+                // setOnHidden cubre cualquier forma de cierre (también por
+                // código o a mitad de la carga), no solo el botón de la ventana
+                stage.setOnHidden(e -> {
                     jsonManager.flushProgresoLectura();
-                    controller.detenerServidor();
+                    controller.cerrar();
                 });
                 stage.show();
             } catch (IOException ex) {
