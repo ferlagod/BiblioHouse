@@ -49,6 +49,8 @@ module com.ferlagod.bibliohousefx {
 
     // NextCloud WebDAV sync
     requires com.github.sardine;
+    requires org.apache.httpcomponents.httpclient;
+    requires org.apache.httpcomponents.httpcore;
 
     // BCrypt para hashing de contraseñas (at.favre.lib:bcrypt)
     requires bcrypt;

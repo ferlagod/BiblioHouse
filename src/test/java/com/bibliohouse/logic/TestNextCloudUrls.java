@@ -45,4 +45,29 @@ class TestNextCloudUrls {
                 () -> new NextCloudSyncService("http://nube.ejemplo.com", "ana@ejemplo.com", "clave"));
         assertDoesNotThrow(() -> new NextCloudSyncService("https://nube.ejemplo.com", "ana@ejemplo.com", "clave"));
     }
+
+    @Test
+    void testServidorQueNoRespondeNoBloqueaIndefinidamente() throws Exception {
+        try (java.net.ServerSocket mudo = new java.net.ServerSocket(0, 50, java.net.InetAddress.getLoopbackAddress())) {
+            // Acepta conexiones pero nunca contesta
+            Thread aceptador = new Thread(() -> {
+                java.util.List<java.net.Socket> abiertos = new java.util.ArrayList<>();
+                try {
+                    while (!mudo.isClosed()) {
+                        abiertos.add(mudo.accept());
+                    }
+                } catch (java.io.IOException fin) {
+                    // cerrado
+                }
+            });
+            aceptador.setDaemon(true);
+            aceptador.start();
+            com.github.sardine.Sardine cliente = NextCloudSyncService.crearCliente("u", "p", 1000, 1000);
+            long inicio = System.nanoTime();
+            org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class,
+                    () -> cliente.exists("http://127.0.0.1:" + mudo.getLocalPort() + "/remote.php/dav/files/u/"));
+            long ms = (System.nanoTime() - inicio) / 1_000_000;
+            org.junit.jupiter.api.Assertions.assertTrue(ms < 10_000, "Tardó " + ms + " ms");
+        }
+    }
 }

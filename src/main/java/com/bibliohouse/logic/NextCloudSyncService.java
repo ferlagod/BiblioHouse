@@ -19,7 +19,6 @@ package com.bibliohouse.logic;
 
 import com.github.sardine.DavResource;
 import com.github.sardine.Sardine;
-import com.github.sardine.SardineFactory;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -142,6 +141,33 @@ public class NextCloudSyncService {
         }
     }
 
+    /** Tiempo máximo para establecer la conexión con el servidor. */
+    static final int TIMEOUT_CONEXION_MS = 15_000;
+    /** Tiempo máximo sin recibir datos durante una transferencia. */
+    static final int TIMEOUT_LECTURA_MS = 60_000;
+
+    /**
+     * Crea el cliente WebDAV con tiempos de espera explícitos. Sin ellos, un
+     * servidor que acepta la conexión pero deja de responder bloqueaba la
+     * sincronización (y su cerrojo) hasta reiniciar la aplicación.
+     */
+    static Sardine crearCliente(String usuario, String clave) {
+        return crearCliente(usuario, clave, TIMEOUT_CONEXION_MS, TIMEOUT_LECTURA_MS);
+    }
+
+    static Sardine crearCliente(String usuario, String clave, int conexionMs, int lecturaMs) {
+        org.apache.http.client.config.RequestConfig config = org.apache.http.client.config.RequestConfig.custom()
+                .setConnectTimeout(conexionMs)
+                .setConnectionRequestTimeout(conexionMs)
+                .setSocketTimeout(lecturaMs)
+                .build();
+        org.apache.http.impl.client.HttpClientBuilder builder = org.apache.http.impl.client.HttpClientBuilder.create()
+                .setDefaultRequestConfig(config)
+                .setDefaultSocketConfig(org.apache.http.config.SocketConfig.custom()
+                        .setSoTimeout(lecturaMs).build());
+        return new com.github.sardine.impl.SardineImpl(builder, usuario, clave);
+    }
+
     /**
      * Normaliza la URL del servidor: esquema en minúsculas (acepta
      * "HTTPS://"), conserva la subruta de instalación (p. ej.
@@ -248,7 +274,7 @@ public class NextCloudSyncService {
      * @return Mensaje de error si la conexión falla, null si es exitosa.
      */
     public String testConexionConMensaje() {
-        Sardine sardine = SardineFactory.begin(username, password);
+        Sardine sardine = crearCliente(username, password);
         try {
             davBaseUrl = null;
             resolverDavBase(sardine);
@@ -309,7 +335,7 @@ public class NextCloudSyncService {
     }
 
     private boolean sincronizarBloqueado(String localDir, boolean subida) throws IOException {
-        Sardine sardine = SardineFactory.begin(username, password);
+        Sardine sardine = crearCliente(username, password);
         boolean gestorTemporal = jsonManager == null
                 || !new File(jsonManager.getRutaDatosUsuario()).getAbsoluteFile().equals(new File(localDir).getAbsoluteFile());
         JsonManager gestor = gestorTemporal ? new JsonManager(localDir) : jsonManager;
@@ -739,7 +765,7 @@ public class NextCloudSyncService {
      * @throws IOException Si ocurre un error de comunicación con NextCloud.
      */
     public boolean esRemotoMasReciente(String localDir) throws IOException {
-        Sardine sardine = SardineFactory.begin(username, password);
+        Sardine sardine = crearCliente(username, password);
         try {
             String davBase = resolverDavBase(sardine);
             String remoteFolderUrl = buildRemoteFolderUrl(davBase);
