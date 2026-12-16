@@ -89,4 +89,31 @@ class TestSeguridadImportacion {
         assertNull(RutasSeguras.resolverDentroDe(tempDir, "../fuera.txt"));
         assertNotNull(RutasSeguras.resolverDentroDe(tempDir, "dentro.txt"));
     }
+
+    @Test
+    void testValidacionPorFirmaBinaria() throws Exception {
+        File falsoJpg = new File(tempDir, "script.jpg");
+        Files.writeString(falsoJpg.toPath(), "#!/bin/sh\necho hola\n");
+        assertFalse(RutasSeguras.esImagenReal(falsoJpg), "Un script renombrado a .jpg no es una imagen");
+
+        File png = new File(tempDir, "real.png");
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(4, 4,
+                java.awt.image.BufferedImage.TYPE_INT_RGB), "png", png);
+        assertTrue(RutasSeguras.esImagenReal(png));
+
+        File falsoEpub = new File(tempDir, "falso.epub");
+        Files.writeString(falsoEpub.toPath(), "no soy un zip");
+        assertFalse(EbookMetadataService.esArchivoEbook(falsoEpub));
+
+        File pdf = new File(tempDir, "doc.pdf");
+        Files.writeString(pdf.toPath(), "%PDF-1.7\n...");
+        assertTrue(EbookMetadataService.esArchivoEbook(pdf));
+
+        File portadaFalsa = new File(tempDir, "cubierta.png");
+        Files.writeString(portadaFalsa.toPath(), "x".repeat(500));
+        File userDir = new File(tempDir, "u3");
+        userDir.mkdirs();
+        ImageLoader.hacerPortadaLocalOffline(portadaFalsa.getAbsolutePath(), "abc", userDir.getAbsolutePath());
+        assertFalse(new File(userDir, "covers/abc.jpg").exists(), "Un no-imagen no se copia a covers/");
+    }
 }

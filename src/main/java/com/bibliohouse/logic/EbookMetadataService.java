@@ -132,7 +132,8 @@ public class EbookMetadataService {
     }
 
     /**
-     * Comprueba si un archivo es un e-book soportado por su extensión.
+     * Comprueba si un archivo es un e-book soportado por su extensión y su
+     * firma binaria.
      *
      * @param archivo El archivo a comprobar.
      * @return true si la extensión es .epub, .pdf o .mobi.
@@ -144,7 +145,9 @@ public class EbookMetadataService {
         String nombre = archivo.getName().toLowerCase(java.util.Locale.ROOT);
         for (String ext : EXTENSIONES_EBOOK) {
             if (nombre.endsWith(ext)) {
-                return true;
+                // Además de la extensión se comprueba la firma binaria: un
+                // archivo cualquiera renombrado no se trata como e-book.
+                return com.bibliohouse.utils.RutasSeguras.esEbookReal(archivo);
             }
         }
         return false;
@@ -867,8 +870,12 @@ public class EbookMetadataService {
                 }
             }
 
-            // Fallback directo en caso de formato no estándar
-            String ext = detectarExtensionImagen(bytes);
+            // Fallback solo para WebP verificado por cabecera (ImageIO no lo
+            // decodifica); cualquier otro contenido no se guarda tal cual.
+            String ext = com.bibliohouse.utils.RutasSeguras.tipoImagen(bytes);
+            if (!".webp".equals(ext)) {
+                return;
+            }
             File archivoPortada = new File(coversDir, com.bibliohouse.utils.RutasSeguras.idSeguro(libro.getId()) + ext);
             Files.write(archivoPortada.toPath(), bytes);
             libro.setPortadaURL(archivoPortada.getAbsolutePath());
@@ -876,22 +883,6 @@ public class EbookMetadataService {
         } catch (IOException e) {
             LOGGER.log(Level.FINE, "Error guardando portada", e);
         }
-    }
-
-    /**
-     * Detecta la extensión de imagen a partir de los magic bytes.
-     */
-    private static String detectarExtensionImagen(byte[] bytes) {
-        if (bytes.length >= 3 && bytes[0] == (byte) 0xFF && bytes[1] == (byte) 0xD8) {
-            return ".jpg";
-        } else if (bytes.length >= 4 && bytes[0] == (byte) 0x89 && bytes[1] == 0x50
-                && bytes[2] == 0x4E && bytes[3] == 0x47) {
-            return ".png";
-        } else if (bytes.length >= 4 && bytes[0] == 0x47 && bytes[1] == 0x49
-                && bytes[2] == 0x46) {
-            return ".gif";
-        }
-        return ".jpg"; // Default
     }
 
     /**

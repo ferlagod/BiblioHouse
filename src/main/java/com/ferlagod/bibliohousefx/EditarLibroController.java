@@ -163,7 +163,8 @@ public class EditarLibroController {
                 } else {
                     // Verificamos de forma sencilla si es una imagen por la extensión
                     String nombre = file.getName().toLowerCase(java.util.Locale.ROOT);
-                    if (nombre.endsWith(".jpg") || nombre.endsWith(".jpeg") || nombre.endsWith(".png") || nombre.endsWith(".gif")) {
+                    boolean extensionImagen = nombre.endsWith(".jpg") || nombre.endsWith(".jpeg") || nombre.endsWith(".png") || nombre.endsWith(".gif");
+                    if (extensionImagen && com.bibliohouse.utils.RutasSeguras.esImagenReal(file)) {
                         try {
                             rutaPortadaActual = file.getAbsolutePath();
                             com.bibliohouse.utils.ImageLoader.load(rutaPortadaActual, imgPortada, 300, 450);

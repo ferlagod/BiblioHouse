@@ -261,6 +261,14 @@ public class ImageLoader {
         return null;
     }
 
+    private static byte[] leerCabecera(File archivo) {
+        try (InputStream in = Files.newInputStream(archivo.toPath())) {
+            return in.readNBytes(16);
+        } catch (IOException e) {
+            return new byte[0];
+        }
+    }
+
     private static final int MAX_REDIRECCIONES = 5;
 
     /**
@@ -722,10 +730,16 @@ public class ImageLoader {
                         return urlOrPath;
                     }
 
+                    // Firma binaria: un archivo renombrado a .jpg no es una portada
+                    if (!RutasSeguras.esImagenReal(archivoOrigen)) {
+                        return urlOrPath;
+                    }
+
                     boolean optimizado = redimensionarYComprimirPortada(archivoOrigen, archivoDestino);
                     if (!optimizado) {
-                        // Fallback defensivo si ImageIO no pudo decodificar el formato específico
-                        if (!archivoOrigen.getCanonicalPath().equals(archivoDestino.getCanonicalPath())) {
+                        // Copia literal solo para WebP verificado (ImageIO no lo decodifica)
+                        boolean esWebp = ".webp".equals(RutasSeguras.tipoImagen(leerCabecera(archivoOrigen)));
+                        if (esWebp && !archivoOrigen.getCanonicalPath().equals(archivoDestino.getCanonicalPath())) {
                             Files.copy(archivoOrigen.toPath(), archivoDestino.toPath(), StandardCopyOption.REPLACE_EXISTING);
                         }
                     }

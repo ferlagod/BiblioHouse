@@ -144,4 +144,99 @@ public final class RutasSeguras {
             return false;
         }
     }
+
+    /**
+     * Lee los primeros bytes de un archivo.
+     */
+    private static byte[] cabecera(File archivo, int n) {
+        if (archivo == null || !archivo.isFile()) {
+            return new byte[0];
+        }
+        try (java.io.InputStream in = java.nio.file.Files.newInputStream(archivo.toPath())) {
+            return in.readNBytes(n);
+        } catch (IOException e) {
+            return new byte[0];
+        }
+    }
+
+    private static boolean empiezaPor(byte[] b, int desde, String ascii) {
+        byte[] patron = ascii.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+        if (b.length < desde + patron.length) {
+            return false;
+        }
+        for (int i = 0; i < patron.length; i++) {
+            if (b[desde + i] != patron[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Identifica el formato de una imagen por su firma binaria
+     * (<i>magic bytes</i>), sin fiarse de la extensión.
+     *
+     * @param b Primeros bytes del archivo (al menos 12).
+     * @return ".jpg", ".png", ".gif", ".webp" o null si no es una imagen
+     * reconocida.
+     */
+    public static String tipoImagen(byte[] b) {
+        if (b == null) {
+            return null;
+        }
+        if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) {
+            return ".jpg";
+        }
+        if (b.length >= 8 && (b[0] & 0xFF) == 0x89 && empiezaPor(b, 1, "PNG\r\n")) {
+            return ".png";
+        }
+        if (empiezaPor(b, 0, "GIF87a") || empiezaPor(b, 0, "GIF89a")) {
+            return ".gif";
+        }
+        if (empiezaPor(b, 0, "RIFF") && empiezaPor(b, 8, "WEBP")) {
+            return ".webp";
+        }
+        return null;
+    }
+
+    /**
+     * Comprueba por su firma binaria que un archivo es una imagen.
+     *
+     * @param archivo Archivo.
+     * @return true si es JPEG, PNG, GIF o WebP.
+     */
+    public static boolean esImagenReal(File archivo) {
+        return tipoImagen(cabecera(archivo, 16)) != null;
+    }
+
+    /**
+     * Comprueba por su firma binaria que un archivo corresponde al formato de
+     * libro digital que indica su extensión (EPUB/CBZ = ZIP, PDF, MOBI/AZW3,
+     * CBR = RAR). Los .txt se aceptan siempre.
+     *
+     * @param archivo Archivo.
+     * @return true si la firma coincide con la extensión.
+     */
+    public static boolean esEbookReal(File archivo) {
+        if (archivo == null) {
+            return false;
+        }
+        String nombre = archivo.getName().toLowerCase(Locale.ROOT);
+        byte[] b = cabecera(archivo, 68);
+        if (nombre.endsWith(".epub") || nombre.endsWith(".cbz")) {
+            return empiezaPor(b, 0, "PK\u0003\u0004");
+        }
+        if (nombre.endsWith(".pdf")) {
+            // La firma puede ir precedida de basura (la norma admite 1 KB)
+            byte[] inicio = cabecera(archivo, 1024);
+            return new String(inicio, java.nio.charset.StandardCharsets.ISO_8859_1).contains("%PDF-");
+        }
+        if (nombre.endsWith(".mobi") || nombre.endsWith(".azw3")) {
+            return empiezaPor(b, 60, "BOOKMOBI") || empiezaPor(b, 60, "TEXtREAd");
+        }
+        if (nombre.endsWith(".cbr")) {
+            return empiezaPor(b, 0, "Rar!");
+        }
+        return nombre.endsWith(".txt");
+    }
 }
