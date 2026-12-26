@@ -31,6 +31,7 @@
 ### 📚 Catálogo, Organización y Lectura
 * **Cuadrícula Visual Interactiva y Paginación Fluida:** Explora tus libros con portadas de alta calidad, insignias de estado y un sistema de **virtualización/paginación configurable** (24, 48, 96 o vista completa) para manejar colecciones de miles de ejemplares sin caídas de rendimiento.
 * **Lector Digital Integrado con Streaming Local:** Lee tus archivos **EPUB** directamente dentro de la aplicación mediante un mini servidor HTTP loopback por bloques (*streaming* de 64 KB), eliminando bloqueos de pantalla y reduciendo el consumo de memoria en libros pesados o ilustrados.
+* **Enviar a Kindle:** Desde la ficha del libro, abre la web *Send to Kindle* de Amazon y una carpeta con el e-book listo para arrastrarlo (EPUB, PDF y TXT de hasta 200 MB).
 * **Extracción Local de Portadas de E-Books (Offline):** Extracción automática local de portadas incrustadas en archivos **EPUB** y **PDF** (con Apache PDFBox) sin necesidad de conexión a internet.
 * **Seguimiento de Lectura (Reading Tracker):** Visualiza barras de avance de páginas en cada tarjeta, actualiza tu progreso de lectura en tiempo real y guárdalo atómicamente con persistencia ligera sin reescribir toda la biblioteca.
 * **Reto Anual de Lectura:** Configura tu objetivo de libros leídos para el año en curso y sigue tu porcentaje de avance con el widget reactivo renovado de la barra lateral.

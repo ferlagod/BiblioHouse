@@ -76,6 +76,7 @@
                                 <Button fx:id="btnLeerDigital" managed="false" visible="false" onAction="#abrirArchivoDigital" styleClass="accent" text="%btn.read" />
                                 <Button onAction="#editarLibro" text="%ctx.edit" />
                                 <Button fx:id="btnConvertirDigital" managed="false" visible="false" onAction="#convertirFormato" text="%btn.convert" />
+                                <Button fx:id="btnEnviarKindle" managed="false" visible="false" onAction="#enviarAKindle" text="%btn.send_kindle" />
                             </children>
                         </FlowPane>
 

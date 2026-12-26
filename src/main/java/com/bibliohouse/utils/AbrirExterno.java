@@ -36,6 +36,9 @@ public final class AbrirExterno {
 
     private static final Logger LOGGER = Logger.getLogger(AbrirExterno.class.getName());
 
+    /** Margen para que el navegador pase a primer plano. */
+    private static final long ESPERA_NAVEGADOR_MS = 2000;
+
     private AbrirExterno() {
     }
 
@@ -76,6 +79,28 @@ public final class AbrirExterno {
      */
     public static void correo(URI mailto) throws IOException {
         ejecutar("correo " + mailto, () -> Desktop.getDesktop().mail(mailto));
+    }
+
+    /**
+     * Abre una página en el navegador y, después, una carpeta en el explorador
+     * de archivos. La carpeta espera a que aparezca el navegador: si se abren
+     * a la vez, este la tapa. Si falla el navegador, la carpeta se abre
+     * igualmente.
+     *
+     * @param pagina Dirección web.
+     * @param carpeta Carpeta que se muestra.
+     */
+    public static void paginaYCarpeta(URI pagina, File carpeta) {
+        ejecutar("abrir " + pagina + " y " + carpeta, () -> {
+            try {
+                Desktop.getDesktop().browse(pagina);
+                Thread.sleep(ESPERA_NAVEGADOR_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                Desktop.getDesktop().open(carpeta);
+            }
+        });
     }
 
     private interface Accion {

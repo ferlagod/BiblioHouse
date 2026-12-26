@@ -20,6 +20,7 @@ package com.ferlagod.bibliohousefx;
 import com.bibliohouse.utils.MensajesError;
 import java.util.List;
 import com.bibliohouse.logic.Libro;
+import com.bibliohouse.logic.EnvioKindle;
 import com.bibliohouse.logic.EstadoLectura;
 import com.bibliohouse.logic.LanguageManager;
 import java.io.File;
@@ -81,6 +82,8 @@ public class DetalleLibroController {
     private Button btnLeerDigital;
     @FXML
     private Button btnConvertirDigital;
+    @FXML
+    private Button btnEnviarKindle;
     @FXML
     private Label lblUbicacionLabel;
     @FXML
@@ -210,6 +213,10 @@ public class DetalleLibroController {
         if (btnConvertirDigital != null) {
             btnConvertirDigital.setVisible(digital);
             btnConvertirDigital.setManaged(digital);
+        }
+        if (btnEnviarKindle != null) {
+            btnEnviarKindle.setVisible(digital);
+            btnEnviarKindle.setManaged(digital);
         }
 
         // --- UBICACIÓN FÍSICA ---
@@ -588,6 +595,71 @@ public class DetalleLibroController {
             alert.setContentText(LanguageManager.getString("detail.error.cannot_open", "No se pudo abrir el archivo."));
             alert.showAndWait();
         }
+    }
+
+    /**
+     * Abre la web "Send to Kindle" de Amazon y una carpeta con el e-book listo
+     * para arrastrarlo a ella.
+     *
+     * @param event El evento del botón Enviar a Kindle.
+     */
+    @FXML
+    private void enviarAKindle(ActionEvent event) {
+        if (libroActual == null || libroActual.getRutaArchivoDigital() == null) {
+            return;
+        }
+        Libro libro = libroActual;
+        File archivo = new File(libro.getRutaArchivoDigital());
+
+        String error = switch (EnvioKindle.comprobar(archivo)) {
+            case VALIDO -> null;
+            case NO_EXISTE -> LanguageManager.getString("detail.error.file_missing", "El archivo ya no existe en la ruta guardada:\n") + archivo.getAbsolutePath();
+            case FORMATO_NO_ADMITIDO -> LanguageManager.getString("detail.kindle.error.format");
+            case DANADO -> LanguageManager.getString("detail.kindle.error.damaged");
+            case DEMASIADO_GRANDE -> LanguageManager.getString("detail.kindle.error.size");
+        };
+        if (error != null) {
+            alertaKindle(javafx.scene.control.Alert.AlertType.WARNING, error).showAndWait();
+            return;
+        }
+
+        boolean continuar = alertaKindle(javafx.scene.control.Alert.AlertType.CONFIRMATION,
+                LanguageManager.getString("detail.kindle.content"))
+                .showAndWait().filter(javafx.scene.control.ButtonType.OK::equals).isPresent();
+        if (!continuar) {
+            return;
+        }
+
+        javafx.concurrent.Task<File> task = new javafx.concurrent.Task<>() {
+            @Override
+            protected File call() throws Exception {
+                return EnvioKindle.prepararCopia(libro, archivo);
+            }
+        };
+        btnEnviarKindle.setDisable(true);
+        task.setOnSucceeded(e -> {
+            btnEnviarKindle.setDisable(false);
+            com.bibliohouse.utils.AbrirExterno.paginaYCarpeta(EnvioKindle.URL_WEB, task.getValue().getParentFile());
+        });
+        task.setOnFailed(e -> {
+            btnEnviarKindle.setDisable(false);
+            LOGGER.log(java.util.logging.Level.WARNING, "No se pudo preparar el e-book para Kindle", task.getException());
+            javafx.scene.control.Alert alerta = alertaKindle(javafx.scene.control.Alert.AlertType.WARNING,
+                    LanguageManager.getString("detail.kindle.error.copy"));
+            MensajesError.anadirDetalles(alerta, task.getException());
+            alerta.show();
+        });
+        com.bibliohouse.utils.Hilos.ejecutar(task);
+    }
+
+    private javafx.scene.control.Alert alertaKindle(javafx.scene.control.Alert.AlertType tipo, String mensaje) {
+        javafx.scene.control.Alert alerta = new javafx.scene.control.Alert(tipo);
+        alerta.setTitle(LanguageManager.getString("btn.send_kindle"));
+        alerta.setHeaderText(null);
+        alerta.setContentText(mensaje);
+        // Sin esto, los textos de varias líneas pueden salir recortados
+        alerta.getDialogPane().setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        return alerta;
     }
 
     @FXML
